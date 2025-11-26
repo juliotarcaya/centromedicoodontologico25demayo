@@ -342,14 +342,35 @@ async def cita_editar(request: Request, cita_id: int):
 
 
 @app.get("/health", tags=["General"])
-async def health_check():
+async def health_check(db: Session = Depends(get_db)):
     """
     Endpoint de health check para monitoreo
+    Verifica conectividad de base de datos
     """
+    try:
+        # Verificar conexión a base de datos
+        db.execute("SELECT 1")
+        db_status = "connected"
+    except Exception as e:
+        logger.error(f"Health check failed - DB error: {e}")
+        db_status = "disconnected"
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "status": "unhealthy",
+                "app": settings.app_name,
+                "version": settings.app_version,
+                "database": db_status,
+                "environment": settings.environment
+            }
+        )
+
     return {
         "status": "healthy",
         "app": settings.app_name,
-        "version": settings.app_version
+        "version": settings.app_version,
+        "database": db_status,
+        "environment": settings.environment
     }
 
 
