@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block title %}Historias Clínicas - Sistema Odontológico{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Estilos para tarjetas de paciente */
+    .patient-card {
+        position: relative;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: var(--spacing-lg);
+        transition: all var(--transition-normal);
+        cursor: pointer;
+    }
+
+    .patient-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--color-dental-blue);
+    }
+
+    .patient-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: var(--radius-full);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-size-xl);
+        font-weight: 700;
+        color: white;
+        background: linear-gradient(135deg, var(--color-dental-blue) 0%, var(--color-dental-teal) 100%);
+    }
+
+    .patient-status {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        padding: var(--spacing-xs) var(--spacing-sm);
+        border-radius: var(--radius-md);
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+    }
+
+    .patient-status.activo {
+        background: var(--color-success-light);
+        color: var(--color-success);
+    }
+
+    .patient-status.inactivo {
+        background: var(--color-border);
+        color: var(--color-text-muted);
+    }
+
+    /* Loading skeleton específico para cards */
+    .patient-card-skeleton {
+        height: 160px;
+        border-radius: var(--radius-xl);
+    }
+
+    /* Estados vacíos */
+    .empty-state-icon {
+        width: 80px;
+        height: 80px;
+        color: var(--color-text-muted);
+    }
+
+    /* Responsive grid */
+    @media (max-width: 640px) {
+        .patient-card {
+            padding: var(--spacing-md);
+        }
+        .patient-avatar {
+            width: 48px;
+            height: 48px;
+            font-size: var(--font-size-lg);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Navbar con glassmorphism -->
+    <nav class="navbar-glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo y título -->
+                <div class="flex items-center gap-3">
+                    <a href="/dashboard" class="logo-gradient h-11 w-11 rounded-xl flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-6 h-6 text-white"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900">Historias Clínicas</h1>
+                        <p class="text-xs font-medium text-gray-500">Sistema Odontológico</p>
+                    </div>
+                </div>
+
+                <!-- Acciones del usuario -->
+                <div class="flex items-center gap-4">
+                    <a href="/dashboard" class="p-2 hover:bg-gray-100 rounded-xl transition-all" aria-label="Volver al dashboard">
+                        <i data-lucide="home" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <button class="p-2 hover:bg-gray-100 rounded-xl relative transition-all" aria-label="Notificaciones">
+                        <i data-lucide="bell" class="w-5 h-5 text-gray-600"></i>
+                    </button>
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-xl transition-all">
+                            <div class="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">AD</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-data="historiasApp()" x-init="cargarPacientes()">
+        <!-- Header -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900">Historias Clínicas Odontológicas</h2>
+            <p class="text-gray-600 mt-2 font-medium">
+                Selecciona un paciente para ver o crear su historia clínica
+            </p>
+        </div>
+
+        <!-- Barra de búsqueda y filtros -->
+        <div class="card mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Búsqueda -->
+                <div class="md:col-span-3">
+                    <label for="buscar" class="form-label">
+                        <i data-lucide="search" class="w-4 h-4 inline mr-1"></i>
+                        Buscar paciente
+                    </label>
+                    <input
+                        type="text"
+                        id="buscar"
+                        x-model="searchTerm"
+                        @input.debounce.300ms="buscarPacientes()"
+                        class="form-input"
+                        placeholder="Buscar por nombre, apellido, documento o email..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <!-- Filtro por estado -->
+                <div>
+                    <label for="filtroEstado" class="form-label">
+                        <i data-lucide="filter" class="w-4 h-4 inline mr-1"></i>
+                        Estado
+                    </label>
+                    <select
+                        id="filtroEstado"
+                        x-model="filtroEstado"
+                        @change="buscarPacientes()"
+                        class="form-select"
+                    >
+                        <option value="">Todos</option>
+                        <option value="true">Activos</option>
+                        <option value="false">Inactivos</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Contador de resultados -->
+            <div class="mt-4 flex items-center justify-between text-sm">
+                <p class="text-gray-600" x-show="!loading">
+                    <span class="font-semibold" x-text="pacientes.length"></span>
+                    <span x-text="pacientes.length === 1 ? 'paciente encontrado' : 'pacientes encontrados'"></span>
+                </p>
+                <button @click="limpiarFiltros()" class="text-primary hover:underline" x-show="searchTerm || filtroEstado">
+                    <i data-lucide="x" class="w-4 h-4 inline mr-1"></i>
+                    Limpiar filtros
+                </button>
+            </div>
+        </div>
+
+        <!-- Grid de pacientes -->
+        <div>
+            <!-- Loading state -->
+            <div x-show="loading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <template x-for="i in 6" :key="i">
+                    <div class="skeleton patient-card-skeleton"></div>
+                </template>
+            </div>
+
+            <!-- Lista de pacientes -->
+            <div x-show="!loading && pacientes.length > 0" x-cloak class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <template x-for="paciente in pacientes" :key="paciente.id">
+                    <article
+                        class="patient-card"
+                        @click="verHistoriaClinica(paciente.id)"
+                        role="button"
+                        tabindex="0"
+                        @keydown.enter="verHistoriaClinica(paciente.id)"
+                        @keydown.space.prevent="verHistoriaClinica(paciente.id)"
+                    >
+                        <div class="flex items-start gap-4">
+                            <!-- Avatar -->
+                            <div class="patient-avatar" x-text="getInitials(paciente.nombre, paciente.apellido)"></div>
+
+                            <!-- Información del paciente -->
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-lg font-bold text-gray-900 truncate" x-text="`${paciente.nombre} ${paciente.apellido}`"></h3>
+                                <div class="mt-2 space-y-1">
+                                    <p class="text-sm text-gray-600 flex items-center gap-1">
+                                        <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                                        <span x-text="`${paciente.tipo_documento}: ${paciente.numero_documento}`"></span>
+                                    </p>
+                                    <p class="text-sm text-gray-600 flex items-center gap-1" x-show="paciente.telefono">
+                                        <i data-lucide="phone" class="w-3.5 h-3.5"></i>
+                                        <span x-text="paciente.telefono"></span>
+                                    </p>
+                                    <p class="text-sm text-gray-600 flex items-center gap-1" x-show="paciente.email">
+                                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                                        <span class="truncate" x-text="paciente.email"></span>
+                                    </p>
+                                </div>
+
+                                <!-- Estado y edad -->
+                                <div class="mt-3 flex items-center gap-2">
+                                    <span
+                                        class="patient-status"
+                                        :class="paciente.activo ? 'activo' : 'inactivo'"
+                                    >
+                                        <span class="w-1.5 h-1.5 rounded-full"
+                                              :class="paciente.activo ? 'bg-success' : 'bg-gray-400'"></span>
+                                        <span x-text="paciente.activo ? 'Activo' : 'Inactivo'"></span>
+                                    </span>
+                                    <span class="text-xs text-gray-500" x-show="paciente.fecha_nacimiento">
+                                        <span x-text="calcularEdad(paciente.fecha_nacimiento)"></span> años
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Icono de acción -->
+                            <div class="text-gray-400">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </article>
+                </template>
+            </div>
+
+            <!-- Estado vacío -->
+            <div x-show="!loading && pacientes.length === 0" x-cloak class="empty-state">
+                <i data-lucide="users-2" class="empty-state-icon mx-auto mb-4 text-gray-300"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No se encontraron pacientes</h3>
+                <p class="text-gray-500 mb-6">
+                    <span x-show="searchTerm || filtroEstado">Intenta ajustar los filtros de búsqueda</span>
+                    <span x-show="!searchTerm && !filtroEstado">Aún no hay pacientes registrados en el sistema</span>
+                </p>
+                <a href="/pacientes/nuevo" class="btn btn--primary">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    Registrar Primer Paciente
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Verificar autenticación
+if (!localStorage.getItem('token')) {
+    window.location.href = '/';
+}
+
+function historiasApp() {
+    return {
+        pacientes: [],
+        loading: true,
+        searchTerm: '',
+        filtroEstado: '',
+
+        async cargarPacientes() {
+            this.loading = true;
+            try {
+                const token = localStorage.getItem('token');
+                const url = new URL('/api/pacientes', window.location.origin);
+
+                // Agregar parámetros de búsqueda
+                if (this.searchTerm) {
+                    url.searchParams.append('buscar', this.searchTerm);
+                }
+                if (this.filtroEstado !== '') {
+                    url.searchParams.append('activo', this.filtroEstado);
+                }
+
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    this.pacientes = data;
+                } else if (response.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/';
+                } else {
+                    console.error('Error al cargar pacientes:', response.statusText);
+                    this.pacientes = [];
+                }
+            } catch (error) {
+                console.error('Error de red al cargar pacientes:', error);
+                this.pacientes = [];
+            } finally {
+                this.loading = false;
+                // Reinicializar iconos de Lucide después de cargar
+                this.$nextTick(() => {
+                    lucide.createIcons();
+                });
+            }
+        },
+
+        buscarPacientes() {
+            this.cargarPacientes();
+        },
+
+        limpiarFiltros() {
+            this.searchTerm = '';
+            this.filtroEstado = '';
+            this.cargarPacientes();
+        },
+
+        verHistoriaClinica(pacienteId) {
+            window.location.href = `/historias/paciente/${pacienteId}`;
+        },
+
+        getInitials(nombre, apellido) {
+            const n = (nombre || '').charAt(0).toUpperCase();
+            const a = (apellido || '').charAt(0).toUpperCase();
+            return n + a;
+        },
+
+        calcularEdad(fechaNacimiento) {
+            if (!fechaNacimiento) return '';
+            const hoy = new Date();
+            const nacimiento = new Date(fechaNacimiento);
+            let edad = hoy.getFullYear() - nacimiento.getFullYear();
+            const mes = hoy.getMonth() - nacimiento.getMonth();
+            if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) {
+                edad--;
+            }
+            return edad;
+        }
+    }
+}
+
+// Alpine.js x-cloak para evitar flash de contenido
+document.addEventListener('alpine:init', () => {
+    Alpine.directive('cloak', () => {});
+});
+</script>
+{% endblock %}

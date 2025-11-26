@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle de Profesional - Sistema de Historias Clinicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a href="/profesionales" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Detalle de Profesional</h1>
+                        <p class="text-xs text-gray-500" id="profesional-nombre">Cargando...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="/profesionales/{{ profesional_id }}/editar" class="btn btn-secondary">
+                        <i data-lucide="edit" class="w-4 h-4 inline mr-2"></i>
+                        Editar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div id="profesional-content" class="space-y-6">
+            <!-- Loading -->
+            <div class="card text-center py-12">
+                <svg class="animate-spin h-8 w-8 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="text-gray-500 mt-4">Cargando informacion del profesional...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (!localStorage.getItem('token')) window.location.href = '/';
+
+    const profesionalId = {{ profesional_id }};
+
+    async function loadProfesional() {
+        try {
+            const response = await fetch(`/api/profesionales/${profesionalId}`, {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+
+            if (response.ok) {
+                const profesional = await response.json();
+                document.getElementById('profesional-nombre').textContent = profesional.nombre_completo || profesional.matricula;
+                renderProfesionalDetail(profesional);
+            } else if (response.status === 401) {
+                window.location.href = '/';
+            } else {
+                showError('No se pudo cargar la informacion del profesional');
+            }
+        } catch (error) {
+            showError('Error de conexion');
+        }
+    }
+
+    function renderProfesionalDetail(p) {
+        const iniciales = p.nombre_completo
+            ? p.nombre_completo.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+            : 'PR';
+
+        let horariosHtml = '';
+        if (p.horario && Object.keys(p.horario).length > 0) {
+            const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+            horariosHtml = dias.map(dia => {
+                if (p.horario[dia]) {
+                    return `<div class="flex justify-between py-2 border-b border-gray-100">
+                        <span class="text-gray-600 capitalize">${dia}</span>
+                        <span class="font-medium">${p.horario[dia].inicio} - ${p.horario[dia].fin}</span>
+                    </div>`;
+                }
+                return '';
+            }).join('');
+        } else {
+            horariosHtml = '<p class="text-gray-500">No hay horarios configurados</p>';
+        }
+
+        document.getElementById('profesional-content').innerHTML = `
+            <!-- Header del profesional -->
+            <div class="card">
+                <div class="flex items-center gap-4">
+                    <div class="h-20 w-20 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-bold">
+                        ${iniciales}
+                    </div>
+                    <div class="flex-1">
+                        <h2 class="text-2xl font-bold text-gray-900">${p.nombre_completo || 'Sin usuario asignado'}</h2>
+                        <p class="text-gray-600">Matricula: ${p.matricula}</p>
+                        <div class="flex gap-2 mt-2">
+                            <span class="px-3 py-1 text-xs font-medium ${p.habilitado ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'} rounded-full">
+                                ${p.habilitado ? 'Habilitado' : 'Deshabilitado'}
+                            </span>
+                            <span class="px-3 py-1 text-xs font-medium ${p.activo ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'} rounded-full">
+                                ${p.activo ? 'Activo' : 'Inactivo'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datos Profesionales -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="briefcase" class="w-5 h-5 text-primary"></i>
+                    Datos Profesionales
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><span class="text-gray-600">Matricula:</span> <span class="font-medium">${p.matricula}</span></div>
+                    <div><span class="text-gray-600">Especialidad:</span> <span class="font-medium">${p.especialidad || 'No especificada'}</span></div>
+                    <div><span class="text-gray-600">Fecha de registro:</span> <span class="font-medium">${new Date(p.creado_en).toLocaleDateString('es-AR')}</span></div>
+                    <div><span class="text-gray-600">Usuario vinculado:</span> <span class="font-medium">${p.usuario_id ? 'Si' : 'No'}</span></div>
+                </div>
+            </div>
+
+            <!-- Horarios -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="clock" class="w-5 h-5 text-primary"></i>
+                    Horarios de Atencion
+                </h3>
+                <div class="max-w-md">
+                    ${horariosHtml}
+                </div>
+            </div>
+
+            <!-- Acciones -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Acciones</h3>
+                <div class="flex gap-4">
+                    <a href="/profesionales/${p.id}/editar" class="btn btn-primary">
+                        <i data-lucide="edit" class="w-4 h-4 inline mr-2"></i>
+                        Editar
+                    </a>
+                    ${p.habilitado
+                        ? `<button onclick="toggleHabilitado(false)" class="btn btn-secondary">
+                            <i data-lucide="user-x" class="w-4 h-4 inline mr-2"></i>
+                            Deshabilitar
+                           </button>`
+                        : `<button onclick="toggleHabilitado(true)" class="btn btn-secondary">
+                            <i data-lucide="user-check" class="w-4 h-4 inline mr-2"></i>
+                            Habilitar
+                           </button>`
+                    }
+                </div>
+            </div>
+        `;
+        lucide.createIcons();
+    }
+
+    async function toggleHabilitado(habilitado) {
+        try {
+            const response = await fetch(`/api/profesionales/${profesionalId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                },
+                body: JSON.stringify({ habilitado })
+            });
+            if (response.ok) {
+                loadProfesional();
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+
+    function showError(msg) {
+        document.getElementById('profesional-content').innerHTML = `
+            <div class="card text-center py-12">
+                <i data-lucide="alert-circle" class="w-12 h-12 text-red-500 mx-auto mb-4"></i>
+                <p class="text-gray-700">${msg}</p>
+                <a href="/profesionales" class="btn btn-primary mt-4">Volver a la lista</a>
+            </div>
+        `;
+        lucide.createIcons();
+    }
+
+    loadProfesional();
+</script>
+{% endblock %}

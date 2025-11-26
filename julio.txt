@@ -1,0 +1,28 @@
+Diseñar y desarrollar un sistema integral de historia clínica odontológica que sea robusto, moderno, escalable, disponible tanto en Android como en PC, con módulos diferenciados para operador, administrador y secretaria. El sistema debe priorizar usabilidad, accesibilidad y diseño minimalista estilo iPhone, evitando que el usuario se pierda en la navegación.
+________________________________________
+Rol asumido
+Se asume el rol de un experto en programación Python, bases de datos mysql, experto en diseño web y experiencia de usuario (UX/UI), aplicando las mejores prácticas de programación y arquitectura para crear una aplicación atractiva, profesional y confiable.
+________________________________________
+Diseño UI/UX
+•	Estilo: Minimalista, moderno, inspirado en iPhone (tipografía clara, colores neutros, iconografía simple).
+•	Responsividad: Adaptable a PC, tablet y móvil.
+•	Usabilidad: Flujos guiados, navegación intuitiva, feedback inmediato, accesibilidad WCAG AA.
+
+
+
+
+Lee el archivo CONTEXTO_PROYECTO.md y continúa
+
+🚀 Cómo Invocar al Orquestador
+
+  Simplemente pídeme que use el orquestador para tareas complejas:
+
+  Ejemplos:
+
+  "Usa el orquestador para implementar el módulo de prescripción electrónica"
+
+  "Que el orquestador revise toda la arquitectura del sistema"
+
+  "Necesito que el orquestador coordine la implementación de reportes médicos"
+
+  "Orquestador: diseña e implementa el sistema de alertas clínicas"

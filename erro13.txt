@@ -1,0 +1,90 @@
+Creando episodio para historia ID: 7
+8:781  POST http://localhost:8000/api/historias-clinicas/episodios 500 (Internal Server Error)
+crearNuevoEpisodio @ 8:781
+[Alpine] crearNuevoEpisodio() @ VM1997:3
+(anonymous) @ cdn.min.js:5
+or @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+o @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+a @ cdn.min.js:5
+8:793 Respuesta del servidor: 500 Internal Server Error
+8:802 ✗ Error del servidor al crear episodio: {detail: 'Error interno del servidor', message: '1 validation error for EpisodioResponse\nresponse\n  value is not a valid dict (type=type_error.dict)'}detail: "Error interno del servidor"message: "1 validation error for EpisodioResponse\nresponse\n  value is not a valid dict (type=type_error.dict)"[[Prototype]]: Object
+
+(index):64 cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation
+(anonymous) @ (index):64
+(anonymous) @ (index):64
+cdn.min.js:1 Alpine Expression Error: Cannot read properties of null (reading 'episodios')
+
+Expression: "historia.episodios"
+
+ template
+Fn @ cdn.min.js:1
+re @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+Promise.catch
+(anonymous) @ cdn.min.js:5
+or @ cdn.min.js:1
+io @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+r @ cdn.min.js:5
+on @ cdn.min.js:5
+N @ cdn.min.js:1
+(anonymous) @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+r @ cdn.min.js:5
+n @ cdn.min.js:5
+pr @ cdn.min.js:5
+S @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+yr @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+cdn.min.js:5 Uncaught TypeError: Cannot read properties of null (reading 'episodios')
+[Alpine] historia.episodios @ VM2014:3
+(anonymous) @ cdn.min.js:5
+or @ cdn.min.js:1
+io @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+r @ cdn.min.js:5
+on @ cdn.min.js:5
+N @ cdn.min.js:1
+(anonymous) @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+r @ cdn.min.js:5
+n @ cdn.min.js:5
+pr @ cdn.min.js:5
+S @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+yr @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+8:779 Creando episodio para historia ID: 7
+8:781  POST http://localhost:8000/api/historias-clinicas/episodios 500 (Internal Server Error)
+crearNuevoEpisodio @ 8:781
+[Alpine] crearNuevoEpisodio() @ VM1997:3
+(anonymous) @ cdn.min.js:5
+or @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+o @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+a @ cdn.min.js:5
+8:793 Respuesta del servidor: 500 Internal Server Error
+8:802 ✗ Error del servidor al crear episodio: {detail: 'Error interno del servidor', message: '1 validation error for EpisodioResponse\nresponse\n  value is not a valid dict (type=type_error.dict)'}detail: "Error interno del servidor"message: "1 validation error for EpisodioResponse\nresponse\n  value is not a valid dict (type=type_error.dict)"[[Prototype]]: Objectconstructor: ƒ Object()assign: ƒ assign()create: ƒ create()defineProperties: ƒ defineProperties()defineProperty: ƒ defineProperty()entries: ƒ entries()freeze: ƒ freeze()fromEntries: ƒ fromEntries()getOwnPropertyDescriptor: ƒ getOwnPropertyDescriptor()getOwnPropertyDescriptors: ƒ getOwnPropertyDescriptors()getOwnPropertyNames: ƒ getOwnPropertyNames()getOwnPropertySymbols: ƒ getOwnPropertySymbols()getPrototypeOf: ƒ getPrototypeOf()groupBy: ƒ groupBy()hasOwn: ƒ hasOwn()is: ƒ is()isExtensible: ƒ isExtensible()isFrozen: ƒ isFrozen()isSealed: ƒ isSealed()keys: ƒ keys()length: 1name: "Object"preventExtensions: ƒ preventExtensions()prototype: {__defineGetter__: ƒ, __defineSetter__: ƒ, hasOwnProperty: ƒ, __lookupGetter__: ƒ, __lookupSetter__: ƒ, …}seal: ƒ seal()setPrototypeOf: ƒ setPrototypeOf()values: ƒ values()arguments: (...)caller: (...)[[Prototype]]: ƒ ()[[Scopes]]: Scopes[0]hasOwnProperty: ƒ hasOwnProperty()isPrototypeOf: ƒ isPrototypeOf()length: 1name: "isPrototypeOf"arguments: (...)caller: (...)[[Prototype]]: ƒ ()[[Scopes]]: Scopes[0]No propertiespropertyIsEnumerable: ƒ propertyIsEnumerable()length: 1name: "propertyIsEnumerable"arguments: (...)caller: (...)[[Prototype]]: ƒ ()[[Scopes]]: Scopes[0]toLocaleString: ƒ toLocaleString()length: 0name: "toLocaleString"arguments: (...)caller: (...)[[Prototype]]: ƒ ()[[Scopes]]: Scopes[0]toString: ƒ toString()valueOf: ƒ valueOf()__defineGetter__: ƒ __defineGetter__()__defineSetter__: ƒ __defineSetter__()__lookupGetter__: ƒ __lookupGetter__()__lookupSetter__: ƒ __lookupSetter__()__proto__: (...)get __proto__: ƒ __proto__()set __proto__: ƒ __proto__()
+crearNuevoEpisodio @ 8:802
+await in crearNuevoEpisodio
+[Alpine] crearNuevoEpisodio() @ VM1997:3
+(anonymous) @ cdn.min.js:5
+or @ cdn.min.js:1
+(anonymous) @ cdn.min.js:5
+o @ cdn.min.js:5
+(anonymous) @ cdn.min.js:5
+a @ cdn.min.js:5
+crearNuevoEpisodio	@	8:802
+await in crearNuevoEpisodio		
+[Alpine] crearNuevoEpisodio()	@	VM1997:3
+(anonymous)	@	cdn.min.js:5
+or	@	cdn.min.js:1
+(anonymous)	@	cdn.min.js:5
+o	@	cdn.min.js:5
+(anonymous)	@	cdn.min.js:5
+a	@	cdn.min.js:5
+﻿

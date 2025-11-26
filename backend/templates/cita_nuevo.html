@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Cita - Sistema de Historias Clínicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a href="/turnos" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Nueva Cita</h1>
+                        <p class="text-xs text-gray-500">Agendar nueva cita médica</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Mensaje de error/éxito -->
+        <div id="message" class="hidden mb-6"></div>
+
+        <!-- Formulario -->
+        <form
+            id="form-cita"
+            class="space-y-6"
+            x-data="formCita()"
+            @submit.prevent="submitForm"
+        >
+            <!-- Selección de Paciente y Profesional -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-primary"></i>
+                    Información Principal
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Paciente -->
+                    <div>
+                        <label for="paciente_id" class="block text-sm font-medium text-gray-700 mb-2">
+                            Paciente <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            id="paciente_id"
+                            name="paciente_id"
+                            required
+                            class="input"
+                            x-model="form.paciente_id"
+                        >
+                            <option value="">Seleccionar paciente...</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Seleccione el paciente para la cita</p>
+                    </div>
+
+                    <!-- Profesional -->
+                    <div>
+                        <label for="profesional_id" class="block text-sm font-medium text-gray-700 mb-2">
+                            Profesional <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            id="profesional_id"
+                            name="profesional_id"
+                            required
+                            class="input"
+                            x-model="form.profesional_id"
+                            @change="verificarDisponibilidad"
+                        >
+                            <option value="">Seleccionar profesional...</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Seleccione el profesional que atenderá</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fecha, Hora y Duración -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-primary"></i>
+                    Fecha y Horario
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Fecha -->
+                    <div>
+                        <label for="fecha" class="block text-sm font-medium text-gray-700 mb-2">
+                            Fecha <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            id="fecha"
+                            name="fecha"
+                            required
+                            class="input"
+                            x-model="form.fecha"
+                            :min="minDate"
+                            @change="verificarDisponibilidad"
+                        >
+                    </div>
+
+                    <!-- Hora -->
+                    <div>
+                        <label for="hora" class="block text-sm font-medium text-gray-700 mb-2">
+                            Hora <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="time"
+                            id="hora"
+                            name="hora"
+                            required
+                            class="input"
+                            x-model="form.hora"
+                            step="900"
+                        >
+                        <p class="text-xs text-gray-500 mt-1">Horario de atención: 08:00 - 20:00</p>
+                    </div>
+
+                    <!-- Duración -->
+                    <div>
+                        <label for="duracion_minutos" class="block text-sm font-medium text-gray-700 mb-2">
+                            Duración (minutos) <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            id="duracion_minutos"
+                            name="duracion_minutos"
+                            required
+                            class="input"
+                            x-model="form.duracion_minutos"
+                        >
+                            <option value="15">15 minutos</option>
+                            <option value="30" selected>30 minutos</option>
+                            <option value="45">45 minutos</option>
+                            <option value="60">1 hora</option>
+                            <option value="90">1.5 horas</option>
+                            <option value="120">2 horas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Disponibilidad -->
+                <div x-show="disponibilidadLoaded" class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h4 class="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                        Horarios Disponibles
+                    </h4>
+                    <div id="disponibilidad-slots" class="grid grid-cols-4 gap-2">
+                        <!-- Se cargarán dinámicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detalles de la Cita -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="clipboard" class="w-5 h-5 text-primary"></i>
+                    Detalles de la Cita
+                </h3>
+
+                <div class="space-y-4">
+                    <!-- Motivo -->
+                    <div>
+                        <label for="motivo" class="block text-sm font-medium text-gray-700 mb-2">
+                            Motivo de la Consulta
+                        </label>
+                        <input
+                            type="text"
+                            id="motivo"
+                            name="motivo"
+                            class="input"
+                            x-model="form.motivo"
+                            placeholder="Ej: Control odontológico, Limpieza dental, Urgencia..."
+                            maxlength="255"
+                        >
+                    </div>
+
+                    <!-- Notas -->
+                    <div>
+                        <label for="notas" class="block text-sm font-medium text-gray-700 mb-2">
+                            Notas Adicionales
+                        </label>
+                        <textarea
+                            id="notas"
+                            name="notas"
+                            rows="3"
+                            class="input"
+                            x-model="form.notas"
+                            placeholder="Información adicional sobre la cita..."
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="flex justify-end gap-4">
+                <a href="/turnos" class="btn btn-secondary">
+                    <i data-lucide="x" class="w-4 h-4 inline mr-2"></i>
+                    Cancelar
+                </a>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    :disabled="loading"
+                    x-bind:class="{ 'opacity-50 cursor-not-allowed': loading }"
+                >
+                    <span x-show="!loading" class="flex items-center">
+                        <i data-lucide="check" class="w-4 h-4 inline mr-2"></i>
+                        Agendar Cita
+                    </span>
+                    <span x-show="loading" class="flex items-center">
+                        <svg class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Agendando...
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticación
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    const token = localStorage.getItem('token');
+
+    function formCita() {
+        return {
+            loading: false,
+            disponibilidadLoaded: false,
+            minDate: new Date().toISOString().split('T')[0],
+            form: {
+                paciente_id: '',
+                profesional_id: '',
+                fecha: '',
+                hora: '',
+                duracion_minutos: 30,
+                motivo: '',
+                notas: ''
+            },
+
+            async init() {
+                await this.cargarPacientes();
+                await this.cargarProfesionales();
+                lucide.createIcons();
+            },
+
+            async cargarPacientes() {
+                try {
+                    const response = await fetch('/api/pacientes?activo=true&limit=100', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (response.ok) {
+                        const pacientes = await response.json();
+                        const select = document.getElementById('paciente_id');
+                        pacientes.forEach(p => {
+                            const option = document.createElement('option');
+                            option.value = p.id;
+                            option.textContent = `${p.apellido}, ${p.nombre} - ${p.documento || 'S/D'}`;
+                            select.appendChild(option);
+                        });
+                    } else {
+                        console.error('Error al cargar pacientes:', response.status, await response.text());
+                        showMessage('Error al cargar la lista de pacientes', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error cargando pacientes:', error);
+                    showMessage('Error al cargar la lista de pacientes', 'error');
+                }
+            },
+
+            async cargarProfesionales() {
+                try {
+                    const response = await fetch('/api/profesionales?habilitado=true&limit=100', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (response.ok) {
+                        const profesionales = await response.json();
+                        const select = document.getElementById('profesional_id');
+                        profesionales.forEach(p => {
+                            const option = document.createElement('option');
+                            option.value = p.id;
+                            option.textContent = `${p.nombre_completo} - ${p.especialidad || 'General'}`;
+                            select.appendChild(option);
+                        });
+                    } else {
+                        console.error('Error al cargar profesionales:', response.status, await response.text());
+                        showMessage('Error al cargar la lista de profesionales', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error cargando profesionales:', error);
+                    showMessage('Error al cargar la lista de profesionales', 'error');
+                }
+            },
+
+            async verificarDisponibilidad() {
+                if (!this.form.profesional_id || !this.form.fecha) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(
+                        `/api/citas/disponibilidad/${this.form.profesional_id}?fecha=${this.form.fecha}&duracion_minutos=${this.form.duracion_minutos}`,
+                        {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        }
+                    );
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.mostrarDisponibilidad(data.slots);
+                        this.disponibilidadLoaded = true;
+                    }
+                } catch (error) {
+                    console.error('Error verificando disponibilidad:', error);
+                }
+            },
+
+            mostrarDisponibilidad(slots) {
+                const container = document.getElementById('disponibilidad-slots');
+                container.innerHTML = '';
+
+                // Filtrar solo horarios disponibles
+                const disponibles = slots.filter(s => s.disponible);
+
+                if (disponibles.length === 0) {
+                    container.innerHTML = '<p class="text-sm text-gray-600 col-span-4">No hay horarios disponibles para esta fecha</p>';
+                    return;
+                }
+
+                disponibles.forEach(slot => {
+                    const fecha = new Date(slot.fecha_hora);
+                    const hora = fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'px-3 py-2 text-sm bg-white border border-green-200 text-green-700 rounded-lg hover:bg-green-50 transition-colors';
+                    button.textContent = hora;
+                    button.onclick = () => {
+                        this.form.hora = hora;
+                        document.getElementById('hora').value = hora;
+                    };
+
+                    container.appendChild(button);
+                });
+
+                lucide.createIcons();
+            },
+
+            async submitForm() {
+                if (this.loading) return;
+
+                this.loading = true;
+                hideMessage();
+
+                try {
+                    // Combinar fecha y hora
+                    const fechaHora = `${this.form.fecha}T${this.form.hora}:00`;
+
+                    const citaData = {
+                        paciente_id: parseInt(this.form.paciente_id),
+                        profesional_id: parseInt(this.form.profesional_id),
+                        fecha_hora: fechaHora,
+                        duracion_minutos: parseInt(this.form.duracion_minutos),
+                        motivo: this.form.motivo || null,
+                        notas: this.form.notas || null
+                    };
+
+                    const response = await fetch('/api/citas', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(citaData)
+                    });
+
+                    if (response.ok) {
+                        const cita = await response.json();
+                        showMessage('Cita agendada exitosamente', 'success');
+
+                        setTimeout(() => {
+                            window.location.href = `/turnos/${cita.id}`;
+                        }, 1500);
+                    } else {
+                        const error = await response.json();
+                        showMessage(error.detail || 'Error al crear la cita', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Error al comunicarse con el servidor', 'error');
+                } finally {
+                    this.loading = false;
+                }
+            }
+        };
+    }
+
+    function showMessage(message, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.className = type === 'success'
+            ? 'bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg flex items-center gap-2'
+            : 'bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg flex items-center gap-2';
+
+        const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+        messageDiv.innerHTML = `
+            <i data-lucide="${icon}" class="w-5 h-5"></i>
+            <span>${message}</span>
+        `;
+        messageDiv.classList.remove('hidden');
+        lucide.createIcons();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hideMessage() {
+        document.getElementById('message').classList.add('hidden');
+    }
+</script>
+{% endblock %}

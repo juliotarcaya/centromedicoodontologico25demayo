@@ -1,0 +1,143 @@
+evaluacion:1091 ❌ Error del servidor: 
+Object
+evaluacion:1058 📤 Enviando evaluación: 
+{episodio_id: 30, anamnesis: {…}, examen_clinico: {…}, signos_vitales: {…}, notas: ''}
+anamnesis
+: 
+alergias
+: 
+""
+antecedentes
+: 
+"sdfsdf"
+enfermedad_actual
+: 
+"sdfdsf"
+motivo_consulta
+: 
+"dsfsdf"
+tiene_alergias
+: 
+false
+[[Prototype]]
+: 
+Object
+episodio_id
+: 
+30
+examen_clinico
+: 
+hallazgos
+: 
+"dsfsdf"
+inspeccion_oral
+: 
+"sdfsdf"
+tejidos_blandos
+: 
+"sdfsd"
+tejidos_duros
+: 
+"sdf"
+[[Prototype]]
+: 
+Object
+notas
+: 
+""
+signos_vitales
+: 
+frecuencia_cardiaca
+: 
+70
+observaciones
+: 
+"estamos por arriba de 20 kilo"
+peso
+: 
+84
+presion_arterial
+: 
+"120/80"
+saturacion_oxigeno
+: 
+99
+talla
+: 
+165
+temperatura
+: 
+37
+[[Prototype]]
+: 
+Object
+[[Prototype]]
+: 
+Object
+evaluacion:1060 
+ POST http://localhost:8000/api/historias-clinicas/evaluaciones 500 (Internal Server Error)
+enviarDatos	@	evaluacion:1060
+guardarEvaluacion	@	evaluacion:1007
+[Alpine] guardarEvaluacion()	@	VM937:3
+(anonymous)	@	cdn.min.js:5
+or	@	cdn.min.js:1
+(anonymous)	@	cdn.min.js:5
+o	@	cdn.min.js:5
+(anonymous)	@	cdn.min.js:5
+(anonymous)	@	cdn.min.js:5
+evaluacion:1069 📥 Respuesta del servidor: 500 Internal Server Error
+evaluacion:1091 ❌ Error del servidor: 
+{detail: 'Error interno del servidor', message: '1 validation error for EvaluacionResponse\nresponse… value is not a valid dict (type=type_error.dict)'}
+detail
+: 
+"Error interno del servidor"
+message
+: 
+"1 validation error for EvaluacionResponse\nresponse\n  value is not a valid dict (type=type_error.dict)"
+[[Prototype]]
+: 
+Object
+constructor
+: 
+ƒ Object()
+hasOwnProperty
+: 
+ƒ hasOwnProperty()
+isPrototypeOf
+: 
+ƒ isPrototypeOf()
+propertyIsEnumerable
+: 
+ƒ propertyIsEnumerable()
+toLocaleString
+: 
+ƒ toLocaleString()
+toString
+: 
+ƒ toString()
+valueOf
+: 
+ƒ valueOf()
+__defineGetter__
+: 
+ƒ __defineGetter__()
+__defineSetter__
+: 
+ƒ __defineSetter__()
+__lookupGetter__
+: 
+ƒ __lookupGetter__()
+__lookupSetter__
+: 
+ƒ __lookupSetter__()
+__proto__
+: 
+(...)
+get __proto__
+: 
+ƒ __proto__()
+set __proto__
+: 
+ƒ __proto__()
+﻿
+

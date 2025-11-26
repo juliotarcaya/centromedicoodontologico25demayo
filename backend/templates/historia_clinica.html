@@ -1,0 +1,808 @@
+{% extends "base.html" %}
+
+{% block title %}Historia Clínica - Sistema Odontológico{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Sistema de pestañas accesible */
+    .tabs-container {
+        border-bottom: 2px solid var(--color-border);
+    }
+
+    .tab-button {
+        position: relative;
+        padding: var(--spacing-md) var(--spacing-lg);
+        font-weight: 500;
+        color: var(--color-text-secondary);
+        background: transparent;
+        border: none;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        min-height: var(--touch-target-min);
+    }
+
+    .tab-button:hover {
+        color: var(--color-dental-blue);
+        background: var(--color-dental-blue-light);
+    }
+
+    .tab-button.active {
+        color: var(--color-dental-blue);
+        border-bottom-color: var(--color-dental-blue);
+        font-weight: 600;
+    }
+
+    .tab-content {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    /* Timeline de episodios */
+    .timeline {
+        position: relative;
+        padding-left: 2rem;
+    }
+
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 0.5rem;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--color-border);
+    }
+
+    .timeline-item {
+        position: relative;
+        margin-bottom: var(--spacing-lg);
+        padding-left: 1.5rem;
+    }
+
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -1.5rem;
+        top: 0.25rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: var(--radius-full);
+        background: var(--color-dental-blue);
+        border: 3px solid white;
+        box-shadow: 0 0 0 2px var(--color-dental-blue);
+    }
+
+    .timeline-item.active::before {
+        background: var(--color-success);
+        box-shadow: 0 0 0 2px var(--color-success);
+        animation: pulse 2s infinite;
+    }
+
+    /* Badge de estado */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        padding: var(--spacing-xs) var(--spacing-md);
+        border-radius: var(--radius-full);
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .badge-activo { background: var(--color-success-light); color: var(--color-success); }
+    .badge-completado { background: var(--color-info-light); color: var(--color-info); }
+    .badge-pendiente { background: var(--color-warning-light); color: var(--color-warning); }
+    .badge-cancelado { background: var(--color-danger-light); color: var(--color-danger); }
+
+    /* Odontograma simplificado */
+    .odontograma-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 0.5rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .tooth-cell {
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-md);
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+        transition: all var(--transition-fast);
+        background: white;
+    }
+
+    .tooth-cell.affected {
+        background: var(--color-danger-light);
+        border-color: var(--color-danger);
+        color: var(--color-danger);
+    }
+
+    .tooth-cell.treated {
+        background: var(--color-success-light);
+        border-color: var(--color-success);
+        color: var(--color-success);
+    }
+
+    /* Galería de anexos */
+    .anexo-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: var(--spacing-md);
+    }
+
+    .anexo-item {
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+    }
+
+    .anexo-item:hover {
+        transform: scale(1.05);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .anexo-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .tabs-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-button {
+            white-space: nowrap;
+            padding: var(--spacing-sm) var(--spacing-md);
+        }
+
+        .odontograma-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light" x-data="historiaClinicaApp({{ paciente_id }})">
+    <!-- Navbar -->
+    <nav class="navbar-glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a href="/historias" class="logo-gradient h-11 w-11 rounded-xl flex items-center justify-center">
+                        <i data-lucide="arrow-left" class="w-6 h-6 text-white"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900">Historia Clínica</h1>
+                        <p class="text-xs font-medium text-gray-500" x-text="paciente ? `${paciente.nombre} ${paciente.apellido}` : 'Cargando...'"></p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <button @click="imprimirHistoria()" class="p-2 hover:bg-gray-100 rounded-xl transition-all" aria-label="Imprimir">
+                        <i data-lucide="printer" class="w-5 h-5 text-gray-600"></i>
+                    </button>
+                    <a href="/dashboard" class="p-2 hover:bg-gray-100 rounded-xl transition-all" aria-label="Dashboard">
+                        <i data-lucide="home" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-init="cargarDatos()">
+        <!-- Loading state -->
+        <div x-show="loading" class="space-y-6">
+            <div class="skeleton skeleton-title"></div>
+            <div class="card">
+                <div class="skeleton skeleton-card"></div>
+            </div>
+        </div>
+
+        <!-- Contenido cargado -->
+        <div x-show="!loading" x-cloak>
+            <!-- Header del paciente -->
+            <div class="card mb-6">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div class="flex items-start gap-4">
+                        <div class="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-teal-500 flex items-center justify-center text-white text-2xl font-bold">
+                            <span x-text="paciente ? getInitials(paciente.nombre, paciente.apellido) : ''"></span>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900" x-text="paciente ? `${paciente.nombre} ${paciente.apellido}` : ''"></h2>
+                            <div class="mt-2 space-y-1">
+                                <p class="text-sm text-gray-600" x-show="paciente">
+                                    <i data-lucide="credit-card" class="w-4 h-4 inline mr-1"></i>
+                                    <span x-text="paciente ? `${paciente.tipo_documento}: ${paciente.numero_documento}` : ''"></span>
+                                </p>
+                                <p class="text-sm text-gray-600" x-show="paciente && paciente.fecha_nacimiento">
+                                    <i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i>
+                                    <span x-text="paciente ? formatDate(paciente.fecha_nacimiento) : ''"></span>
+                                    <span class="ml-2 text-gray-500" x-text="paciente ? `(${calcularEdad(paciente.fecha_nacimiento)} años)` : ''"></span>
+                                </p>
+                                <div class="flex gap-2 mt-2">
+                                    <span
+                                        class="badge"
+                                        :class="paciente && paciente.activo ? 'badge-activo' : 'badge-cancelado'"
+                                        x-text="paciente && paciente.activo ? 'Activo' : 'Inactivo'"
+                                    ></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button @click="crearNuevoEpisodio()" class="btn btn--primary">
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                            Nueva Evaluación
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sistema de pestañas -->
+            <div class="card mb-6">
+                <div class="tabs-container flex gap-2 overflow-x-auto">
+                    <button
+                        @click="activeTab = 'evaluaciones'"
+                        class="tab-button"
+                        :class="activeTab === 'evaluaciones' ? 'active' : ''"
+                        role="tab"
+                        :aria-selected="activeTab === 'evaluaciones'"
+                    >
+                        <i data-lucide="clipboard-list" class="w-4 h-4 inline mr-2"></i>
+                        Evaluaciones
+                    </button>
+                    <button
+                        @click="activeTab = 'odontograma'"
+                        class="tab-button"
+                        :class="activeTab === 'odontograma' ? 'active' : ''"
+                        role="tab"
+                        :aria-selected="activeTab === 'odontograma'"
+                    >
+                        <i data-lucide="smile" class="w-4 h-4 inline mr-2"></i>
+                        Odontograma
+                    </button>
+                    <button
+                        @click="activeTab = 'anexos'"
+                        class="tab-button"
+                        :class="activeTab === 'anexos' ? 'active' : ''"
+                        role="tab"
+                        :aria-selected="activeTab === 'anexos'"
+                    >
+                        <i data-lucide="image" class="w-4 h-4 inline mr-2"></i>
+                        Anexos
+                    </button>
+                    <button
+                        @click="activeTab = 'diagnosticos'"
+                        class="tab-button"
+                        :class="activeTab === 'diagnosticos' ? 'active' : ''"
+                        role="tab"
+                        :aria-selected="activeTab === 'diagnosticos'"
+                    >
+                        <i data-lucide="stethoscope" class="w-4 h-4 inline mr-2"></i>
+                        Diagnósticos
+                    </button>
+                    <button
+                        @click="activeTab = 'procedimientos'"
+                        class="tab-button"
+                        :class="activeTab === 'procedimientos' ? 'active' : ''"
+                        role="tab"
+                        :aria-selected="activeTab === 'procedimientos'"
+                    >
+                        <i data-lucide="wrench" class="w-4 h-4 inline mr-2"></i>
+                        Procedimientos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenido de las pestañas -->
+            <div>
+                <!-- Tab: Evaluaciones (Timeline) -->
+                <div x-show="activeTab === 'evaluaciones'" class="tab-content" :class="activeTab === 'evaluaciones' ? 'active' : ''">
+                    <div class="card">
+                        <h3 class="text-xl font-bold text-gray-900 mb-6">Timeline de Evaluaciones</h3>
+
+                        <div x-show="historia && historia.episodios && historia.episodios.length > 0">
+                            <div class="timeline">
+                                <template x-for="episodio in historia.episodios" :key="episodio.id">
+                                    <div class="timeline-item" :class="episodio.estado === 'activo' ? 'active' : ''">
+                                        <div class="card bg-gray-50">
+                                            <div class="flex justify-between items-start mb-3">
+                                                <div>
+                                                    <h4 class="font-bold text-gray-900" x-text="`Episodio ${episodio.numero_episodio}`"></h4>
+                                                    <p class="text-sm text-gray-600 mt-1" x-text="formatDateTime(episodio.fecha_inicio)"></p>
+                                                </div>
+                                                <span
+                                                    class="badge"
+                                                    :class="{
+                                                        'badge-activo': episodio.estado === 'activo',
+                                                        'badge-completado': episodio.estado === 'completado',
+                                                        'badge-cancelado': episodio.estado === 'cancelado'
+                                                    }"
+                                                    x-text="episodio.estado"
+                                                ></span>
+                                            </div>
+
+                                            <!-- Evaluación -->
+                                            <div x-show="episodio.evaluacion" class="mb-3">
+                                                <h5 class="text-sm font-semibold text-gray-700 mb-2">Evaluación Clínica</h5>
+                                                <div class="text-sm text-gray-600 space-y-1">
+                                                    <p x-show="episodio.evaluacion && episodio.evaluacion.anamnesis">
+                                                        <strong>Anamnesis:</strong> <span x-text="episodio.evaluacion.anamnesis"></span>
+                                                    </p>
+                                                    <p x-show="episodio.evaluacion && episodio.evaluacion.examen_clinico">
+                                                        <strong>Examen:</strong> <span x-text="episodio.evaluacion.examen_clinico"></span>
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex gap-2 mt-4">
+                                                <button
+                                                    @click="verEvaluacion(episodio.id)"
+                                                    class="btn btn--secondary btn-sm"
+                                                >
+                                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                                    Ver Detalle
+                                                </button>
+                                                <button
+                                                    x-show="episodio.estado === 'activo'"
+                                                    @click="editarEvaluacion(episodio.id)"
+                                                    class="btn btn--secondary btn-sm"
+                                                >
+                                                    <i data-lucide="edit" class="w-4 h-4"></i>
+                                                    Editar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div x-show="!historia || !historia.episodios || historia.episodios.length === 0" class="empty-state">
+                            <i data-lucide="clipboard-x" class="empty-state-icon mx-auto mb-4 text-gray-300"></i>
+                            <p class="text-gray-500 mb-4">No hay evaluaciones registradas</p>
+                            <button @click="crearNuevoEpisodio()" class="btn btn--primary">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                                Crear Primera Evaluación
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Odontograma -->
+                <div x-show="activeTab === 'odontograma'" class="tab-content" :class="activeTab === 'odontograma' ? 'active' : ''">
+                    <div class="card">
+                        <h3 class="text-xl font-bold text-gray-900 mb-6 text-center">Odontograma (Sistema FDI)</h3>
+
+                        <div class="space-y-6">
+                            <!-- Cuadrante 1 y 2 (Superior) -->
+                            <div>
+                                <p class="text-center text-sm font-semibold text-gray-600 mb-2">Arcada Superior</p>
+                                <div class="flex gap-4 justify-center">
+                                    <div class="odontograma-grid" x-html="renderCuadrante(1)"></div>
+                                    <div class="odontograma-grid" x-html="renderCuadrante(2)"></div>
+                                </div>
+                            </div>
+
+                            <!-- Cuadrante 4 y 3 (Inferior) -->
+                            <div>
+                                <p class="text-center text-sm font-semibold text-gray-600 mb-2">Arcada Inferior</p>
+                                <div class="flex gap-4 justify-center">
+                                    <div class="odontograma-grid" x-html="renderCuadrante(4)"></div>
+                                    <div class="odontograma-grid" x-html="renderCuadrante(3)"></div>
+                                </div>
+                            </div>
+
+                            <!-- Leyenda -->
+                            <div class="flex justify-center gap-6 mt-6">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-6 h-6 border-2 border-gray-300 rounded bg-white"></div>
+                                    <span class="text-sm text-gray-600">Sano</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-6 h-6 border-2 border-danger rounded bg-danger/20"></div>
+                                    <span class="text-sm text-gray-600">Afectado</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-6 h-6 border-2 border-success rounded bg-success/20"></div>
+                                    <span class="text-sm text-gray-600">Tratado</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Anexos -->
+                <div x-show="activeTab === 'anexos'" class="tab-content" :class="activeTab === 'anexos' ? 'active' : ''">
+                    <div class="card">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-900">Anexos e Imágenes</h3>
+                            <button @click="subirAnexo()" class="btn btn--primary">
+                                <i data-lucide="upload" class="w-5 h-5"></i>
+                                Subir Archivo
+                            </button>
+                        </div>
+
+                        <div x-show="anexos && anexos.length > 0">
+                            <div class="anexo-grid" x-html="renderAnexos()"></div>
+                        </div>
+
+                        <div x-show="!anexos || anexos.length === 0" class="empty-state">
+                            <i data-lucide="image-off" class="empty-state-icon mx-auto mb-4 text-gray-300"></i>
+                            <p class="text-gray-500">No hay anexos registrados</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Diagnósticos -->
+                <div x-show="activeTab === 'diagnosticos'" class="tab-content" :class="activeTab === 'diagnosticos' ? 'active' : ''">
+                    <div class="card">
+                        <h3 class="text-xl font-bold text-gray-900 mb-6">Diagnósticos</h3>
+
+                        <div x-show="diagnosticos && diagnosticos.length > 0">
+                            <div class="space-y-4">
+                                <template x-for="diagnostico in diagnosticos" :key="diagnostico.id">
+                                    <div class="card bg-gray-50">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <h4 class="font-bold text-gray-900" x-text="diagnostico.diagnostico_nombre"></h4>
+                                                <p class="text-sm text-gray-600 mt-1">
+                                                    <span x-text="`Código: ${diagnostico.diagnostico_codigo}`"></span>
+                                                    <span x-show="diagnostico.pieza_codigo" x-text="` | Pieza: ${diagnostico.pieza_codigo}`"></span>
+                                                </p>
+                                                <p x-show="diagnostico.notas" class="text-sm text-gray-600 mt-2" x-text="diagnostico.notas"></p>
+                                            </div>
+                                            <span
+                                                class="badge"
+                                                :class="{
+                                                    'badge-pendiente': diagnostico.severidad === 'leve',
+                                                    'badge-activo': diagnostico.severidad === 'moderado',
+                                                    'badge-cancelado': diagnostico.severidad === 'severo'
+                                                }"
+                                                x-text="diagnostico.severidad"
+                                            ></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div x-show="!diagnosticos || diagnosticos.length === 0" class="empty-state">
+                            <i data-lucide="stethoscope" class="empty-state-icon mx-auto mb-4 text-gray-300"></i>
+                            <p class="text-gray-500">No hay diagnósticos registrados</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Procedimientos -->
+                <div x-show="activeTab === 'procedimientos'" class="tab-content" :class="activeTab === 'procedimientos' ? 'active' : ''">
+                    <div class="card">
+                        <h3 class="text-xl font-bold text-gray-900 mb-6">Procedimientos</h3>
+
+                        <div x-show="procedimientos && procedimientos.length > 0">
+                            <div class="space-y-4">
+                                <template x-for="proc in procedimientos" :key="proc.id">
+                                    <div class="card bg-gray-50">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <h4 class="font-bold text-gray-900" x-text="proc.procedimiento_nombre"></h4>
+                                                <p class="text-sm text-gray-600 mt-1">
+                                                    <span x-text="`Código: ${proc.procedimiento_codigo}`"></span>
+                                                    <span x-show="proc.pieza_codigo" x-text="` | Pieza: ${proc.pieza_codigo}`"></span>
+                                                </p>
+                                                <p class="text-sm text-gray-600 mt-1">
+                                                    <span x-text="`Cantidad: ${proc.cantidad || 1}`"></span>
+                                                    <span x-show="proc.precio" x-text="` | Precio: $${proc.precio}`"></span>
+                                                </p>
+                                                <p x-show="proc.notas" class="text-sm text-gray-600 mt-2" x-text="proc.notas"></p>
+                                            </div>
+                                            <span
+                                                class="badge"
+                                                :class="{
+                                                    'badge-pendiente': proc.estado === 'pendiente',
+                                                    'badge-activo': proc.estado === 'en_proceso',
+                                                    'badge-completado': proc.estado === 'completado',
+                                                    'badge-cancelado': proc.estado === 'cancelado'
+                                                }"
+                                                x-text="proc.estado"
+                                            ></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div x-show="!procedimientos || procedimientos.length === 0" class="empty-state">
+                            <i data-lucide="wrench" class="empty-state-icon mx-auto mb-4 text-gray-300"></i>
+                            <p class="text-gray-500">No hay procedimientos registrados</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Verificar autenticación
+if (!localStorage.getItem('token')) {
+    window.location.href = '/';
+}
+
+function historiaClinicaApp(pacienteId) {
+    return {
+        pacienteId: pacienteId,
+        paciente: null,
+        historia: null,
+        loading: true,
+        activeTab: 'evaluaciones',
+        anexos: [],
+        diagnosticos: [],
+        procedimientos: [],
+
+        async cargarDatos() {
+            this.loading = true;
+            try {
+                const token = localStorage.getItem('token');
+
+                // Cargar paciente
+                const pacienteRes = await fetch(`/api/pacientes/${this.pacienteId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (pacienteRes.ok) {
+                    this.paciente = await pacienteRes.json();
+                }
+
+                // Cargar historia clínica
+                const historiaRes = await fetch(`/api/historias-clinicas/paciente/${this.pacienteId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (historiaRes.ok) {
+                    this.historia = await historiaRes.json();
+                    this.cargarDatosAdicionales();
+                }
+
+            } catch (error) {
+                console.error('Error al cargar datos:', error);
+                alert('Error al cargar la historia clínica. Por favor, recargue la página.');
+            } finally {
+                this.loading = false;
+                this.$nextTick(() => lucide.createIcons());
+            }
+        },
+
+        async cargarDatosAdicionales() {
+            // Los datos ya vienen en la respuesta de historia clínica
+            // Extraer anexos, diagnósticos y procedimientos de todos los episodios
+            if (this.historia && this.historia.episodios) {
+                const allAnexos = [];
+                const allDiagnosticos = [];
+                const allProcedimientos = [];
+
+                for (const episodio of this.historia.episodios) {
+                    // Los datos ya están en el episodio
+                    if (episodio.anexos) {
+                        allAnexos.push(...episodio.anexos);
+                    }
+                    if (episodio.diagnosticos) {
+                        allDiagnosticos.push(...episodio.diagnosticos);
+                    }
+                    if (episodio.procedimientos) {
+                        allProcedimientos.push(...episodio.procedimientos);
+                    }
+                }
+
+                this.anexos = allAnexos;
+                this.diagnosticos = allDiagnosticos;
+                this.procedimientos = allProcedimientos;
+            }
+        },
+
+        async crearNuevoEpisodio() {
+            try {
+                const token = localStorage.getItem('token');
+
+                // Validar que tenemos la historia
+                if (!this.historia || !this.historia.id) {
+                    alert('Error: No se pudo cargar la información de la historia clínica');
+                    return;
+                }
+
+                console.log('Creando episodio para historia ID:', this.historia.id);
+
+                const response = await fetch('/api/historias-clinicas/episodios', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        historia_id: this.historia.id,
+                        motivo: 'Nueva evaluación clínica'
+                    })
+                });
+
+                console.log('Respuesta del servidor:', response.status, response.statusText);
+
+                if (response.ok) {
+                    const episodio = await response.json();
+                    console.log('✓ Episodio creado exitosamente:', episodio);
+                    // Redirigir al formulario de evaluación
+                    window.location.href = `/historias/episodio/${episodio.id}/evaluacion`;
+                } else {
+                    const error = await response.json().catch(() => ({ detail: 'Error desconocido del servidor' }));
+                    console.error('✗ Error del servidor al crear episodio:', error);
+                    alert(`Error al crear episodio:\n\n${error.detail || 'Error desconocido'}\n\nRevise la consola para más detalles (F12)`);
+                }
+            } catch (error) {
+                console.error('✗ Excepción al crear episodio:', error);
+                alert(`Error de conexión al crear episodio:\n\n${error.message}\n\nVerifique su conexión e intente nuevamente.`);
+            }
+        },
+
+        verEvaluacion(episodioId) {
+            window.location.href = `/historias/episodio/${episodioId}/evaluacion`;
+        },
+
+        editarEvaluacion(episodioId) {
+            window.location.href = `/historias/episodio/${episodioId}/evaluacion`;
+        },
+
+        subirAnexo() {
+            // Verificar que hay episodios
+            if (!this.historia || !this.historia.episodios || this.historia.episodios.length === 0) {
+                alert('Primero debe crear una evaluación antes de poder subir anexos');
+                return;
+            }
+
+            // Usar el episodio más reciente
+            const episodioId = this.historia.episodios[0].id;
+
+            // Crear input file oculto
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*,.pdf';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    this.subirArchivoEpisodio(episodioId, file);
+                }
+            };
+            input.click();
+        },
+
+        async subirArchivoEpisodio(episodioId, file) {
+            try {
+                const token = localStorage.getItem('token');
+                const formData = new FormData();
+                formData.append('episodio_id', episodioId);
+
+                // Detectar tipo según extensión
+                const extension = file.name.split('.').pop().toLowerCase();
+                let tipo = 'fotografia';
+                if (extension === 'pdf') {
+                    tipo = 'documento';
+                } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
+                    tipo = 'fotografia';
+                } else if (['dcm', 'dicom'].includes(extension)) {
+                    tipo = 'radiografia';
+                }
+
+                formData.append('tipo', tipo);
+                formData.append('file', file);
+
+                const response = await fetch('/api/historias-clinicas/anexos/upload', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    alert('Archivo subido correctamente');
+                    // Recargar datos para actualizar la galería
+                    await this.cargarDatos();
+                } else {
+                    const error = await response.json();
+                    alert('Error al subir archivo: ' + (error.detail || 'Error desconocido'));
+                }
+            } catch (error) {
+                console.error('Error al subir archivo:', error);
+                alert('Error de conexión al subir archivo');
+            }
+        },
+
+        imprimirHistoria() {
+            window.print();
+        },
+
+        renderCuadrante(cuadrante) {
+            // Sistema FDI: cuadrante 1-4, dientes 1-8
+            let html = '';
+            for (let i = 1; i <= 8; i++) {
+                const piezaCodigo = `${cuadrante}${i}`;
+                const estado = this.getPiezaEstado(piezaCodigo);
+                html += `<div class="tooth-cell ${estado}" title="Pieza ${piezaCodigo}">${piezaCodigo}</div>`;
+            }
+            return html;
+        },
+
+        getPiezaEstado(piezaCodigo) {
+            // Verificar si la pieza tiene diagnósticos o procedimientos
+            const tieneDiagnostico = this.diagnosticos.some(d => d.pieza_codigo === piezaCodigo);
+            const tieneProcedimiento = this.procedimientos.some(p => p.pieza_codigo === piezaCodigo);
+
+            if (tieneProcedimiento) return 'treated';
+            if (tieneDiagnostico) return 'affected';
+            return '';
+        },
+
+        renderAnexos() {
+            return this.anexos.map(anexo => `
+                <div class="anexo-item" onclick="window.open('${anexo.archivo_url}', '_blank')">
+                    <img src="${anexo.archivo_url}" alt="${anexo.tipo}" loading="lazy">
+                    <div class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white text-xs p-2">
+                        ${anexo.tipo}
+                    </div>
+                </div>
+            `).join('');
+        },
+
+        getInitials(nombre, apellido) {
+            return ((nombre || '').charAt(0) + (apellido || '').charAt(0)).toUpperCase();
+        },
+
+        formatDate(date) {
+            if (!date) return '';
+            return new Date(date).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+        },
+
+        formatDateTime(datetime) {
+            if (!datetime) return '';
+            return new Date(datetime).toLocaleString('es-ES', {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        },
+
+        calcularEdad(fechaNacimiento) {
+            if (!fechaNacimiento) return '';
+            const hoy = new Date();
+            const nacimiento = new Date(fechaNacimiento);
+            let edad = hoy.getFullYear() - nacimiento.getFullYear();
+            const mes = hoy.getMonth() - nacimiento.getMonth();
+            if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) {
+                edad--;
+            }
+            return edad;
+        }
+    }
+}
+</script>
+{% endblock %}

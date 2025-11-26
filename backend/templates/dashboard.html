@@ -1,0 +1,926 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Estadísticas{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Estilos personalizados del dashboard de estadísticas */
+[x-cloak] { display: none !important; }
+
+/* Cards con hover effect */
+.stat-card {
+    transition: all 0.3s ease;
+}
+.stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* Skeleton loader */
+@keyframes skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+.skeleton {
+    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background-size: 200% 100%;
+    animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Badge de estado */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Button group para filtros */
+.btn-group {
+    display: inline-flex;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.btn-group .btn {
+    border-radius: 0;
+    margin: 0;
+}
+
+.btn-group .btn:first-child {
+    border-top-left-radius: 0.5rem;
+    border-bottom-left-radius: 0.5rem;
+}
+
+.btn-group .btn:last-child {
+    border-top-right-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light" x-data="dashboardData()" x-init="init()">
+    <!-- Navbar -->
+    <nav class="navbar-glass sticky top-0 z-50 bg-white border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="logo-gradient h-11 w-11 rounded-xl flex items-center justify-center bg-primary">
+                        <i data-lucide="activity" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900">Historias Clínicas</h1>
+                        <p class="text-xs font-medium text-gray-500">Dashboard de Estadísticas</p>
+                    </div>
+                </div>
+
+                <!-- Menú de navegación -->
+                <div class="hidden md:flex items-center gap-4">
+                    <a href="/pacientes" class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all">
+                        <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Pacientes
+                    </a>
+                    <a href="/turnos" class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all">
+                        <i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i> Citas
+                    </a>
+                    <a href="/historias" class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all">
+                        <i data-lucide="file-text" class="w-4 h-4 inline mr-1"></i> Historias
+                    </a>
+                    <a href="/profesionales" class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all">
+                        <i data-lucide="user-check" class="w-4 h-4 inline mr-1"></i> Profesionales
+                    </a>
+                    <a href="/usuarios" class="px-3 py-2 text-sm font-medium text-gray-700 hover:text-primary hover:bg-gray-50 rounded-lg transition-all">
+                        <i data-lucide="shield" class="w-4 h-4 inline mr-1"></i> Usuarios
+                    </a>
+                </div>
+
+                <!-- Usuario -->
+                <div x-data="{ open: false }" class="relative flex items-center">
+                    <button @click="open = !open" class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-xl transition-all">
+                        <div class="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
+                            <span class="text-white text-sm font-medium">AD</span>
+                        </div>
+                        <span class="text-sm font-medium text-gray-700 hidden sm:inline">Admin</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                    </button>
+                    <!-- Dropdown -->
+                    <div x-show="open" @click.away="open = false" x-transition
+                         class="absolute right-0 top-12 w-48 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
+                        <a href="/" class="block px-4 py-2 text-sm text-danger hover:bg-gray-50">
+                            <i data-lucide="log-out" class="w-4 h-4 inline mr-2"></i> Cerrar sesión
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenedor Principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Header con filtros -->
+        <div class="mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-900">Dashboard de Estadísticas</h2>
+                    <p class="text-gray-600 mt-1" x-text="fechaActual"></p>
+                </div>
+
+                <!-- Filtros de Período -->
+                <div class="flex flex-wrap gap-3">
+                    <button @click="cambiarPeriodo('hoy')"
+                            :class="periodoActivo === 'hoy' ? 'bg-primary text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                            class="px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg transition-colors">
+                        Hoy
+                    </button>
+                    <button @click="cambiarPeriodo('semana')"
+                            :class="periodoActivo === 'semana' ? 'bg-primary text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                            class="px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg transition-colors">
+                        Semana
+                    </button>
+                    <button @click="cambiarPeriodo('mes')"
+                            :class="periodoActivo === 'mes' ? 'bg-primary text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                            class="px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg transition-colors">
+                        Mes
+                    </button>
+                    <button @click="cambiarPeriodo('año')"
+                            :class="periodoActivo === 'año' ? 'bg-primary text-white' : 'bg-white text-gray-700 hover:bg-gray-50'"
+                            class="px-4 py-2 text-sm font-medium border border-gray-300 rounded-lg transition-colors">
+                        Año
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div x-show="cargando" class="flex items-center justify-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Contenido del Dashboard -->
+        <div x-show="!cargando" x-cloak>
+
+            <!-- Grid de Cards de Estadísticas -->
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+
+                <!-- Card: Total Pacientes -->
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/pacientes'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Pacientes</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.pacientes?.total || 0)"></p>
+                            <p class="text-xs text-success mt-2">
+                                <span x-text="estadisticas?.pacientes?.activos || 0"></span> activos
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="users" class="w-6 h-6 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Citas Pendientes -->
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/turnos?estado=PENDIENTE'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Citas Pendientes</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.citas?.pendientes || 0)"></p>
+                            <p class="text-xs text-gray-500 mt-2">
+                                <span x-text="estadisticas?.citas?.completadas || 0"></span> completadas
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="calendar" class="w-6 h-6 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Citas para Hoy -->
+                <div class="stat-card card" style="cursor: pointer;" @click="window.location.href='/turnos?fecha=' + new Date().toISOString().split('T')[0]">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Citas para Hoy</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.citas_hoy || 0)"></p>
+                            <p class="text-xs text-gray-500 mt-2">
+                                <span x-text="new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })"></span>
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="calendar-check" class="w-6 h-6 text-yellow-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Procedimientos (OCULTA POR SOLICITUD) -->
+                <!--
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/historias'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Procedimientos</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.procedimientos?.completados || 0)"></p>
+                            <p class="text-xs text-success mt-2">
+                                <span x-text="estadisticas?.procedimientos?.pendientes || 0"></span> pendientes
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="check-circle" class="w-6 h-6 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+                -->
+
+                <!-- Card: Ingresos -->
+                <!-- <div class="stat-card card border-l-4 border-success">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Ingresos del Mes</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearMoneda(ingresos?.completados || 0)"></p>
+                            <p class="text-xs text-gray-500 mt-2">
+                                Pendientes: <span x-text="formatearMoneda(ingresos?.pendientes || 0)"></span>
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="dollar-sign" class="w-6 h-6 text-success"></i>
+                        </div>
+                    </div>
+                </div> -->
+
+                <!-- Card: Historias Clínicas -->
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/historias'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Historias Clínicas</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.historias_clinicas?.total || 0)"></p>
+                            <p class="text-xs text-gray-500 mt-2">
+                                <span x-text="estadisticas?.historias_clinicas?.con_episodios || 0"></span> con episodios
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="file-text" class="w-6 h-6 text-purple-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card: Evaluaciones (OCULTA POR SOLICITUD) -->
+                <!--
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/historias'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Evaluaciones</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.evaluaciones_clinicas?.total || 0)"></p>
+                            <p class="text-xs text-gray-500 mt-2">Total realizadas</p>
+                        </div>
+                        <div class="h-12 w-12 bg-indigo-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="clipboard-check" class="w-6 h-6 text-indigo-600"></i>
+                        </div>
+                    </div>
+                </div>
+                -->
+
+                <!-- Card: Profesionales (OCULTA POR SOLICITUD) -->
+                <!--
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/profesionales'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Profesionales</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1" x-text="formatearNumero(estadisticas?.profesionales?.activos || 0)"></p>
+                            <p class="text-xs text-success mt-2">
+                                <span class="badge bg-success text-white">Activos</span>
+                            </p>
+                        </div>
+                        <div class="h-12 w-12 bg-cyan-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="user-check" class="w-6 h-6 text-cyan-600"></i>
+                        </div>
+                    </div>
+                </div>
+                -->
+
+                <!-- Card: Tasa Completitud (OCULTA POR SOLICITUD) -->
+                <!--
+                <div class="stat-card card" style="cursor: pointer;" onclick="window.location.href='/turnos'">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Tasa Completitud</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-1"
+                               x-text="calcularPorcentaje(estadisticas?.citas?.completadas, estadisticas?.citas?.total) + '%'"></p>
+                            <p class="text-xs text-gray-500 mt-2">De citas agendadas</p>
+                        </div>
+                        <div class="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i data-lucide="pie-chart" class="w-6 h-6 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+                -->
+
+            </div>
+
+            <!-- Sección: Citas Próximas -->
+            <div class="card mt-8">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900">Citas Próximas</h3>
+                        <p class="text-sm text-gray-500 mt-1">Agenda de turnos para los próximos días</p>
+                    </div>
+
+                    <!-- Filtros -->
+                    <div class="flex items-center gap-3">
+                        <!-- Filtro por profesional -->
+                        <select x-model="filtroProfesional" @change="cargarCitas()"
+                                class="input text-sm py-2">
+                            <option value="">Todos los profesionales</option>
+                            <template x-for="prof in profesionales" :key="prof.id">
+                                <option :value="prof.id" x-text="prof.nombre"></option>
+                            </template>
+                        </select>
+
+                        <!-- Filtro por día -->
+                        <div class="btn-group">
+                            <button @click="filtroDia = 'hoy'; cargarCitas()"
+                                    :class="filtroDia === 'hoy' ? 'btn-primary' : 'btn-secondary'"
+                                    class="btn btn-sm">
+                                Hoy
+                            </button>
+                            <button @click="filtroDia = 'manana'; cargarCitas()"
+                                    :class="filtroDia === 'manana' ? 'btn-primary' : 'btn-secondary'"
+                                    class="btn btn-sm">
+                                Mañana
+                            </button>
+                            <button @click="filtroDia = 'pasado'; cargarCitas()"
+                                    :class="filtroDia === 'pasado' ? 'btn-primary' : 'btn-secondary'"
+                                    class="btn btn-sm">
+                                Pasado mañana
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de citas -->
+                <div x-show="cargandoCitas" class="text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    <p class="text-gray-500 mt-2">Cargando citas...</p>
+                </div>
+
+                <div x-show="!cargandoCitas && citas.length === 0" class="text-center py-12">
+                    <i data-lucide="calendar-x" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
+                    <p class="text-gray-500 text-lg">No hay citas programadas</p>
+                    <p class="text-gray-400 text-sm mt-1">para el período seleccionado</p>
+                </div>
+
+                <div x-show="!cargandoCitas && citas.length > 0" class="space-y-3">
+                    <template x-for="cita in citas" :key="cita.id">
+                        <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                            <!-- Hora -->
+                            <div class="flex items-center gap-4 min-w-[100px]">
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-primary" x-text="formatearHora(cita.fecha_hora)"></div>
+                                    <div class="text-xs text-gray-500" x-text="formatearFechaCorta(cita.fecha_hora)"></div>
+                                </div>
+                            </div>
+
+                            <!-- Paciente -->
+                            <div class="flex-1 px-4">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <div class="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
+                                        <i data-lucide="user" class="w-4 h-4 text-blue-600"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900" x-text="cita.paciente_nombre"></p>
+                                        <p class="text-xs text-gray-500" x-text="cita.motivo_consulta"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profesional -->
+                            <div class="flex-1 px-4">
+                                <p class="text-sm font-medium text-gray-700" x-text="'Dr/a. ' + cita.profesional_nombre"></p>
+                                <p class="text-xs text-gray-500" x-text="cita.profesional_especialidad"></p>
+                            </div>
+
+                            <!-- Estado -->
+                            <div class="px-4">
+                                <span class="px-3 py-1 text-xs font-medium rounded-full"
+                                      :class="{
+                                          'bg-yellow-100 text-yellow-800': cita.estado === 'PENDIENTE',
+                                          'bg-green-100 text-green-800': cita.estado === 'CONFIRMADA',
+                                          'bg-blue-100 text-blue-800': cita.estado === 'EN_CURSO',
+                                          'bg-gray-100 text-gray-800': cita.estado === 'COMPLETADA'
+                                      }"
+                                      x-text="cita.estado"></span>
+                            </div>
+
+                            <!-- Acciones de contacto -->
+                            <div class="flex items-center gap-2">
+                                <!-- WhatsApp -->
+                                <a :href="generarMensajeWhatsApp(cita)"
+                                   target="_blank"
+                                   class="p-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                                   title="Enviar WhatsApp">
+                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                                    </svg>
+                                </a>
+
+                                <!-- Email -->
+                                <a :href="'mailto:' + cita.paciente_email + '?subject=Recordatorio de cita&body=Hola ' + cita.paciente_nombre + ', te recordamos tu cita programada para el ' + formatearFecha(cita.fecha_hora) + ' a las ' + formatearHora(cita.fecha_hora)"
+                                   class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors"
+                                   title="Enviar Email">
+                                    <i data-lucide="mail" class="w-5 h-5"></i>
+                                </a>
+
+                                <!-- Ver detalle -->
+                                <a :href="'/turnos/' + cita.id"
+                                   class="p-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg transition-colors"
+                                   title="Ver detalle">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Grid de Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+                <!-- Gráfico: Citas por Mes -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Citas por Mes</h3>
+                        <span class="text-sm text-gray-500">Últimos 12 meses</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="chartCitasMensual"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico: Top Procedimientos -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Procedimientos Más Realizados</h3>
+                        <span class="text-sm text-gray-500">Top 10</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="chartTopProcedimientos"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico: Top Diagnósticos -->
+                <div class="card">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900">Diagnósticos Más Frecuentes</h3>
+                        <span class="text-sm text-gray-500">Top 10</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="chartTopDiagnosticos"></canvas>
+                    </div>
+                </div>
+
+                <!-- Card de Resumen de Ingresos -->
+                <!-- <div class="card bg-gradient-to-br from-success to-green-600 text-white">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold">Resumen de Ingresos</h3>
+                        <i data-lucide="trending-up" class="w-8 h-8 opacity-80"></i>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-green-100 text-sm font-medium mb-1">Ingresos Completados</p>
+                            <p class="text-4xl font-bold" x-text="formatearMoneda(ingresos?.completados || 0)"></p>
+                        </div>
+
+                        <div class="border-t border-green-400 opacity-30 my-4"></div>
+
+                        <div>
+                            <p class="text-green-100 text-sm font-medium mb-1">Ingresos Pendientes</p>
+                            <p class="text-2xl font-semibold" x-text="formatearMoneda(ingresos?.pendientes || 0)"></p>
+                        </div>
+
+                        <div class="border-t border-green-400 opacity-30 my-4"></div>
+
+                        <div>
+                            <p class="text-green-100 text-sm font-medium mb-1">Total Estimado</p>
+                            <p class="text-2xl font-semibold" x-text="formatearMoneda((ingresos?.completados || 0) + (ingresos?.pendientes || 0))"></p>
+                        </div>
+                    </div>
+                </div> -->
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+// Verificar autenticación
+if (!localStorage.getItem('token')) {
+    window.location.href = '/';
+}
+
+function dashboardData() {
+    return {
+        // Estado
+        cargando: true,
+        periodoActivo: 'mes',
+        fechaActual: new Date().toLocaleDateString('es-ES', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        }),
+
+        // Datos
+        estadisticas: {},
+        ingresos: {},
+        citasMensuales: [],
+        topProcedimientos: [],
+        topDiagnosticos: [],
+
+        // Charts
+        chartCitas: null,
+        chartProcedimientos: null,
+        chartDiagnosticos: null,
+
+        // Variables para la sección de citas
+        filtroProfesional: '',
+        filtroDia: 'hoy',
+        citas: [],
+        profesionales: [],
+        cargandoCitas: false,
+
+        // Inicialización
+        async init() {
+            await this.cargarDatos();
+            await this.cargarProfesionales();
+            await this.cargarCitas();
+            this.$nextTick(() => {
+                this.inicializarGraficos();
+            });
+        },
+
+        // Cargar todos los datos
+        async cargarDatos() {
+            this.cargando = true;
+
+            try {
+                const { inicio, fin } = this.calcularFechasPeriodo();
+                const token = localStorage.getItem('token');
+                const headers = {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                };
+
+                // Cargar datos de forma independiente para que un fallo no bloquee los demás
+                const [statsGenerales, ingresos, citasMensuales, topProc, topDiag] = await Promise.allSettled([
+                    fetch('/api/estadisticas/generales', { headers })
+                        .then(r => r.ok ? r.json() : Promise.reject(`Error ${r.status}: ${r.statusText}`))
+                        .catch(err => {
+                            console.error('Error en /api/estadisticas/generales:', err);
+                            return {};
+                        }),
+                    fetch(`/api/estadisticas/ingresos?fecha_inicio=${inicio}&fecha_fin=${fin}`, { headers })
+                        .then(r => r.ok ? r.json() : Promise.reject(`Error ${r.status}: ${r.statusText}`))
+                        .catch(err => {
+                            console.error('Error en /api/estadisticas/ingresos:', err);
+                            return {};
+                        }),
+                    fetch('/api/estadisticas/citas/mensual?meses=12', { headers })
+                        .then(r => r.ok ? r.json() : Promise.reject(`Error ${r.status}: ${r.statusText}`))
+                        .catch(err => {
+                            console.error('Error en /api/estadisticas/citas/mensual:', err);
+                            return [];
+                        }),
+                    fetch('/api/estadisticas/procedimientos/top?limit=10', { headers })
+                        .then(r => r.ok ? r.json() : Promise.reject(`Error ${r.status}: ${r.statusText}`))
+                        .catch(err => {
+                            console.error('Error en /api/estadisticas/procedimientos/top:', err);
+                            return [];
+                        }),
+                    fetch('/api/estadisticas/diagnosticos/top?limit=10', { headers })
+                        .then(r => r.ok ? r.json() : Promise.reject(`Error ${r.status}: ${r.statusText}`))
+                        .catch(err => {
+                            console.error('Error en /api/estadisticas/diagnosticos/top:', err);
+                            return [];
+                        })
+                ]);
+
+                // Extraer los valores de las promesas resueltas
+                this.estadisticas = statsGenerales.status === 'fulfilled' ? statsGenerales.value : {};
+                this.ingresos = ingresos.status === 'fulfilled' ? ingresos.value : {};
+                this.citasMensuales = citasMensuales.status === 'fulfilled' ? citasMensuales.value : [];
+                this.topProcedimientos = topProc.status === 'fulfilled' ? topProc.value : [];
+                this.topDiagnosticos = topDiag.status === 'fulfilled' ? topDiag.value : [];
+
+                console.log('Datos cargados correctamente');
+
+            } catch (error) {
+                console.error('Error general al cargar datos del dashboard:', error);
+            } finally {
+                this.cargando = false;
+            }
+        },
+
+        async cambiarPeriodo(periodo) {
+            this.periodoActivo = periodo;
+            await this.cargarDatos();
+            this.actualizarGraficos();
+        },
+
+        calcularFechasPeriodo() {
+            const hoy = new Date();
+            let inicio, fin = hoy.toISOString().split('T')[0];
+
+            switch(this.periodoActivo) {
+                case 'hoy':
+                    inicio = fin;
+                    break;
+                case 'semana':
+                    const semana = new Date(hoy);
+                    semana.setDate(hoy.getDate() - 7);
+                    inicio = semana.toISOString().split('T')[0];
+                    break;
+                case 'mes':
+                    const mes = new Date(hoy);
+                    mes.setMonth(hoy.getMonth() - 1);
+                    inicio = mes.toISOString().split('T')[0];
+                    break;
+                case 'año':
+                    const año = new Date(hoy);
+                    año.setFullYear(hoy.getFullYear() - 1);
+                    inicio = año.toISOString().split('T')[0];
+                    break;
+                default:
+                    const default_mes = new Date(hoy);
+                    default_mes.setMonth(hoy.getMonth() - 1);
+                    inicio = default_mes.toISOString().split('T')[0];
+            }
+
+            return { inicio, fin };
+        },
+
+        formatearNumero(numero) {
+            return new Intl.NumberFormat('es-ES').format(numero);
+        },
+
+        formatearMoneda(monto) {
+            return new Intl.NumberFormat('es-ES', {
+                style: 'currency',
+                currency: 'USD'
+            }).format(monto);
+        },
+
+        calcularPorcentaje(valor, total) {
+            if (!total || total === 0) return 0;
+            return Math.round((valor / total) * 100);
+        },
+
+        inicializarGraficos() {
+            this.crearGraficoCitasMensuales();
+            this.crearGraficoTopProcedimientos();
+            this.crearGraficoTopDiagnosticos();
+        },
+
+        crearGraficoCitasMensuales() {
+            const ctx = document.getElementById('chartCitasMensual');
+            if (!ctx) return;
+
+            if (this.chartCitas) this.chartCitas.destroy();
+
+            const labels = this.citasMensuales.map(item => {
+                const fecha = new Date(item.mes + '-01');
+                return fecha.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' });
+            });
+            const data = this.citasMensuales.map(item => item.total);
+
+            this.chartCitas = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Citas',
+                        data: data,
+                        borderColor: 'rgb(37, 99, 235)',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        },
+
+        crearGraficoTopProcedimientos() {
+            const ctx = document.getElementById('chartTopProcedimientos');
+            if (!ctx) return;
+
+            if (this.chartProcedimientos) this.chartProcedimientos.destroy();
+
+            const labels = this.topProcedimientos.map(item =>
+                item.procedimiento.length > 30 ? item.procedimiento.substring(0, 30) + '...' : item.procedimiento
+            );
+            const data = this.topProcedimientos.map(item => item.total);
+
+            this.chartProcedimientos = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total',
+                        data: data,
+                        backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                        borderColor: 'rgb(16, 185, 129)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        },
+
+        crearGraficoTopDiagnosticos() {
+            const ctx = document.getElementById('chartTopDiagnosticos');
+            if (!ctx) return;
+
+            if (this.chartDiagnosticos) this.chartDiagnosticos.destroy();
+
+            const labels = this.topDiagnosticos.map(item =>
+                item.diagnostico.length > 25 ? item.diagnostico.substring(0, 25) + '...' : item.diagnostico
+            );
+            const data = this.topDiagnosticos.map(item => item.total);
+
+            const colors = [
+                'rgb(59, 130, 246)', 'rgb(16, 185, 129)', 'rgb(245, 158, 11)',
+                'rgb(139, 92, 246)', 'rgb(236, 72, 153)', 'rgb(20, 184, 166)',
+                'rgb(251, 146, 60)', 'rgb(132, 204, 22)', 'rgb(168, 85, 247)', 'rgb(244, 63, 94)'
+            ];
+
+            this.chartDiagnosticos = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { font: { size: 11 } } }
+                    }
+                }
+            });
+        },
+
+        actualizarGraficos() {
+            this.$nextTick(() => {
+                this.crearGraficoCitasMensuales();
+                this.crearGraficoTopProcedimientos();
+                this.crearGraficoTopDiagnosticos();
+            });
+        },
+
+        // Funciones para la sección de citas próximas
+        async cargarProfesionales() {
+            try {
+                const response = await fetch('/api/profesionales', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                if (response.ok) {
+                    this.profesionales = await response.json();
+                }
+            } catch (error) {
+                console.error('Error cargando profesionales:', error);
+            }
+        },
+
+        async cargarCitas() {
+            this.cargandoCitas = true;
+
+            try {
+                // Calcular fechas según filtro
+                const { inicio, fin } = this.calcularRangoCitas();
+
+                // Construir URL con filtros
+                let url = `/api/citas?fecha_desde=${inicio}&fecha_hasta=${fin}`;
+                if (this.filtroProfesional) {
+                    url += `&profesional_id=${this.filtroProfesional}`;
+                }
+
+                const response = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+
+                if (response.ok) {
+                    this.citas = await response.json();
+                    // Renderizar iconos de Lucide después de cargar las citas
+                    this.$nextTick(() => {
+                        if (typeof lucide !== 'undefined') {
+                            lucide.createIcons();
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error cargando citas:', error);
+            } finally {
+                this.cargandoCitas = false;
+            }
+        },
+
+        calcularRangoCitas() {
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+
+            let inicio, fin;
+
+            if (this.filtroDia === 'hoy') {
+                inicio = new Date(hoy);
+                fin = new Date(hoy);
+                fin.setHours(23, 59, 59, 999);
+            } else if (this.filtroDia === 'manana') {
+                inicio = new Date(hoy);
+                inicio.setDate(inicio.getDate() + 1);
+                fin = new Date(inicio);
+                fin.setHours(23, 59, 59, 999);
+            } else if (this.filtroDia === 'pasado') {
+                inicio = new Date(hoy);
+                inicio.setDate(inicio.getDate() + 2);
+                fin = new Date(inicio);
+                fin.setHours(23, 59, 59, 999);
+            }
+
+            return {
+                inicio: inicio.toISOString().split('T')[0],
+                fin: fin.toISOString().split('T')[0]
+            };
+        },
+
+        formatearHora(fechaHora) {
+            return new Date(fechaHora).toLocaleTimeString('es-ES', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        },
+
+        formatearFecha(fechaHora) {
+            return new Date(fechaHora).toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        },
+
+        formatearFechaCorta(fechaHora) {
+            return new Date(fechaHora).toLocaleDateString('es-ES', {
+                day: '2-digit',
+                month: '2-digit'
+            });
+        },
+
+        limpiarTelefono(telefono) {
+            if (!telefono) return '';
+            // Eliminar espacios, guiones y paréntesis
+            // Ejemplo: "+54 11 1234-5678" -> "5491112345678"
+            return telefono.replace(/[\s\-()]/g, '');
+        },
+
+        generarMensajeWhatsApp(cita) {
+            const telefono = this.limpiarTelefono(cita.paciente_telefono);
+            const fecha = new Date(cita.fecha_hora);
+            const fechaFormateada = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+            const hora = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+            // Construir mensaje con formato de la imagen
+            const mensaje = `Hola ${cita.paciente_nombre.toUpperCase()}
+Te recordamos que tenés un Turno en CENTRO MEDICO ODONTOLOGICO 25 DE MAYO
+👥 Profesional: ${cita.profesional_nombre}
+📅 Especialidad: ${cita.profesional_especialidad || 'Odontología'}
+🏥 Sede: CENTRO MEDICO ODONTOLOGICO 25 DE MAYO - Perico - JUJUY
+📅 Fecha: ${fechaFormateada}
+🕐 Hora: ${hora}`;
+
+            return `https://api.whatsapp.com/send?phone=${telefono}&text=${encodeURIComponent(mensaje)}`;
+        }
+    };
+}
+</script>
+{% endblock %}

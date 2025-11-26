@@ -1,0 +1,32 @@
+Request URL
+http://localhost:8000/api/usuarios?activo=true
+Request Method
+GET
+Status Code
+401 Unauthorized
+Remote Address
+127.0.0.1:8000
+Referrer Policy
+strict-origin-when-cross-origin
+content-length
+48
+content-type
+application/json
+date
+Fri, 21 Nov 2025 00:57:27 GMT
+server
+uvicorn
+www-authenticate
+Bearer
+accept
+*/*
+accept-encoding
+gzip, deflate, br, zstd
+accept-language
+es-ES,es;q=0.9
+authorization
+Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoiYWRtaW5AY2xpbmljYS5jb20iLCJleHAiOjE3NjM2ODg0NDMsImlhdCI6MTc2MzY4NjY0M30.fzBPO8aNmQnYytU2_RfPB19kwtl95Nq9iu_6lC4m6H0
+connection
+keep-alive
+cookie
+rl_anonymous_id=RudderEncrypt%3AU2FsdGVkX19TB3DZXSgPQmC9K3a5yzW2brFP5LaTDXWH%2Fwt%2FcNWBsm6p2XFVyCT50barx1LpIeMjpoUG86U7Jw%3D%3D; rl_page_init_referrer=RudderEncrypt%3AU2FsdGVkX19c1yXJXnOKwXbOJqksDGFTCb54IB6GEQ8%3D; rl_page_init_referring_domain=RudderEncrypt%3AU2FsdGVkX1%2BdS%2FuGoPxVT4U9FpMkWJY9Tnrg5bHW6OI%3D; rl_session=RudderEncrypt%3AU2FsdGVkX18ueayAwVXEtBNtYWKDeHYQ7uqfw3q4zLDaRptFWwIJecCCMpab8T%2Fdji37ifkF6jnk1aqHQNkirKGHgAPOxTdiBzyC5rL983bmqeTKIYT6TFnJB54vFf2UxnYFw6E7Q3I9guriy%2B1EaQ%3D%3D

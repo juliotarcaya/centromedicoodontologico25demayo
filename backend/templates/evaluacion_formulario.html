@@ -1,0 +1,1167 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluación Clínica - Sistema Odontológico{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Stepper de secciones */
+    .stepper {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: var(--spacing-2xl);
+        position: relative;
+    }
+
+    .stepper::before {
+        content: '';
+        position: absolute;
+        top: 1.5rem;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--color-border);
+        z-index: 0;
+    }
+
+    .stepper-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stepper-circle {
+        width: 3rem;
+        height: 3rem;
+        border-radius: var(--radius-full);
+        background: var(--color-surface);
+        border: 2px solid var(--color-border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        transition: all var(--transition-normal);
+        color: var(--color-text-muted);
+    }
+
+    .stepper-item.active .stepper-circle {
+        background: var(--color-dental-blue);
+        border-color: var(--color-dental-blue);
+        color: white;
+        box-shadow: 0 0 0 4px var(--color-dental-blue-light);
+    }
+
+    .stepper-item.completed .stepper-circle {
+        background: var(--color-success);
+        border-color: var(--color-success);
+        color: white;
+    }
+
+    .stepper-label {
+        margin-top: var(--spacing-sm);
+        font-size: var(--font-size-sm);
+        font-weight: 500;
+        color: var(--color-text-muted);
+        text-align: center;
+    }
+
+    .stepper-item.active .stepper-label {
+        color: var(--color-dental-blue);
+        font-weight: 600;
+    }
+
+    /* Secciones del formulario */
+    .form-section {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .form-section.active {
+        display: block;
+    }
+
+    /* Odontograma interactivo */
+    .odontograma-interactive {
+        display: grid;
+        gap: var(--spacing-lg);
+    }
+
+    .cuadrante-section {
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: var(--spacing-lg);
+        background: var(--color-surface);
+    }
+
+    .tooth-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: var(--spacing-sm);
+        margin-top: var(--spacing-md);
+    }
+
+    .tooth-button {
+        aspect-ratio: 1;
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-md);
+        background: white;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--font-size-xs);
+        font-weight: 600;
+        padding: var(--spacing-xs);
+    }
+
+    .tooth-button:hover {
+        border-color: var(--color-dental-blue);
+        background: var(--color-dental-blue-light);
+    }
+
+    .tooth-button.selected {
+        background: var(--color-dental-blue);
+        border-color: var(--color-dental-blue);
+        color: white;
+    }
+
+    .tooth-button.affected {
+        background: var(--color-danger-light);
+        border-color: var(--color-danger);
+        color: var(--color-danger);
+    }
+
+    .tooth-button.treated {
+        background: var(--color-success-light);
+        border-color: var(--color-success);
+        color: var(--color-success);
+    }
+
+    /* Upload de imágenes */
+    .upload-area {
+        border: 2px dashed var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: var(--spacing-2xl);
+        text-align: center;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        background: var(--color-surface);
+    }
+
+    .upload-area:hover {
+        border-color: var(--color-dental-blue);
+        background: var(--color-dental-blue-light);
+    }
+
+    .upload-area.dragover {
+        border-color: var(--color-dental-blue);
+        background: var(--color-dental-blue-light);
+    }
+
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: var(--spacing-md);
+        margin-top: var(--spacing-lg);
+    }
+
+    .preview-item {
+        position: relative;
+        aspect-ratio: 1;
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: var(--color-background);
+        border: 1px solid var(--color-border);
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .preview-remove {
+        position: absolute;
+        top: 0.25rem;
+        right: 0.25rem;
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: var(--radius-full);
+        background: var(--color-danger);
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+    }
+
+    /* Signos vitales grid */
+    .vitales-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--spacing-lg);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .stepper {
+            flex-wrap: wrap;
+            gap: var(--spacing-md);
+        }
+
+        .stepper::before {
+            display: none;
+        }
+
+        .stepper-circle {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .tooth-grid {
+            grid-template-columns: repeat(4, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light" x-data="evaluacionApp({{ episodio_id }})">
+    <!-- Navbar -->
+    <nav class="navbar-glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <button @click="volverHistoria()" class="logo-gradient h-11 w-11 rounded-xl flex items-center justify-center">
+                        <i data-lucide="arrow-left" class="w-6 h-6 text-white"></i>
+                    </button>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900">Evaluación Clínica</h1>
+                        <p class="text-xs font-medium text-gray-500">Episodio {{ episodio_id }}</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button @click="guardarBorrador()" class="btn btn--secondary" :disabled="guardando">
+                        <i data-lucide="save" class="w-5 h-5"></i>
+                        <span class="hidden sm:inline">Guardar Borrador</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8" x-init="cargarDatos()">
+        <!-- Stepper -->
+        <div class="card mb-8">
+            <div class="stepper">
+                <div class="stepper-item" :class="{ active: currentStep === 1, completed: currentStep > 1 }">
+                    <div class="stepper-circle">
+                        <i data-lucide="clipboard-list" class="w-5 h-5" x-show="currentStep !== 1 || currentStep <= 1"></i>
+                        <i data-lucide="check" class="w-5 h-5" x-show="currentStep > 1"></i>
+                    </div>
+                    <span class="stepper-label">Anamnesis</span>
+                </div>
+
+                <div class="stepper-item" :class="{ active: currentStep === 2, completed: currentStep > 2 }">
+                    <div class="stepper-circle">
+                        <i data-lucide="stethoscope" class="w-5 h-5" x-show="currentStep !== 2 || currentStep <= 2"></i>
+                        <i data-lucide="check" class="w-5 h-5" x-show="currentStep > 2"></i>
+                    </div>
+                    <span class="stepper-label">Examen Clínico</span>
+                </div>
+
+                <div class="stepper-item" :class="{ active: currentStep === 3, completed: currentStep > 3 }">
+                    <div class="stepper-circle">
+                        <i data-lucide="heart-pulse" class="w-5 h-5" x-show="currentStep !== 3 || currentStep <= 3"></i>
+                        <i data-lucide="check" class="w-5 h-5" x-show="currentStep > 3"></i>
+                    </div>
+                    <span class="stepper-label">Signos Vitales</span>
+                </div>
+
+                <div class="stepper-item" :class="{ active: currentStep === 4, completed: currentStep > 4 }">
+                    <div class="stepper-circle">
+                        <i data-lucide="smile" class="w-5 h-5" x-show="currentStep !== 4 || currentStep <= 4"></i>
+                        <i data-lucide="check" class="w-5 h-5" x-show="currentStep > 4"></i>
+                    </div>
+                    <span class="stepper-label">Odontograma</span>
+                </div>
+
+                <div class="stepper-item" :class="{ active: currentStep === 5, completed: currentStep > 5 }">
+                    <div class="stepper-circle">
+                        <i data-lucide="image" class="w-5 h-5" x-show="currentStep !== 5 || currentStep <= 5"></i>
+                        <i data-lucide="check" class="w-5 h-5" x-show="currentStep > 5"></i>
+                    </div>
+                    <span class="stepper-label">Anexos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario -->
+        <form @submit.prevent="guardarEvaluacion()">
+            <!-- Sección 1: Anamnesis -->
+            <div class="form-section" :class="{ active: currentStep === 1 }">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                        <i data-lucide="clipboard-list" class="w-6 h-6 inline mr-2 text-primary"></i>
+                        Anamnesis
+                    </h2>
+
+                    <div class="space-y-6">
+                        <div>
+                            <label for="motivo_consulta" class="form-label form-label--required">Motivo de Consulta</label>
+                            <textarea
+                                id="motivo_consulta"
+                                x-model="formData.anamnesis.motivo_consulta"
+                                rows="3"
+                                class="form-textarea"
+                                placeholder="¿Por qué consulta el paciente?"
+                                required
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="enfermedad_actual" class="form-label">Enfermedad Actual</label>
+                            <textarea
+                                id="enfermedad_actual"
+                                x-model="formData.anamnesis.enfermedad_actual"
+                                rows="4"
+                                class="form-textarea"
+                                placeholder="Descripción de la enfermedad actual..."
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="antecedentes" class="form-label">Antecedentes Médicos</label>
+                            <textarea
+                                id="antecedentes"
+                                x-model="formData.anamnesis.antecedentes"
+                                rows="4"
+                                class="form-textarea"
+                                placeholder="Antecedentes médicos relevantes, alergias, medicamentos..."
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label class="form-label">¿El paciente tiene alergias conocidas?</label>
+                            <div class="flex gap-4 mt-2">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="tiene_alergias"
+                                        value="true"
+                                        x-model="formData.anamnesis.tiene_alergias"
+                                        class="w-4 h-4"
+                                    >
+                                    <span>Sí</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="tiene_alergias"
+                                        value="false"
+                                        x-model="formData.anamnesis.tiene_alergias"
+                                        class="w-4 h-4"
+                                    >
+                                    <span>No</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div x-show="formData.anamnesis.tiene_alergias === 'true'">
+                            <label for="alergias" class="form-label">Especificar Alergias</label>
+                            <textarea
+                                id="alergias"
+                                x-model="formData.anamnesis.alergias"
+                                rows="2"
+                                class="form-textarea"
+                                placeholder="Detalle las alergias..."
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 2: Examen Clínico -->
+            <div class="form-section" :class="{ active: currentStep === 2 }">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                        <i data-lucide="stethoscope" class="w-6 h-6 inline mr-2 text-primary"></i>
+                        Examen Clínico
+                    </h2>
+
+                    <div class="space-y-6">
+                        <div>
+                            <label for="inspeccion_oral" class="form-label form-label--required">Inspección Oral</label>
+                            <textarea
+                                id="inspeccion_oral"
+                                x-model="formData.examen.inspeccion_oral"
+                                rows="4"
+                                class="form-textarea"
+                                placeholder="Descripción de la inspección visual de la cavidad oral..."
+                                required
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="tejidos_blandos" class="form-label">Tejidos Blandos</label>
+                            <textarea
+                                id="tejidos_blandos"
+                                x-model="formData.examen.tejidos_blandos"
+                                rows="3"
+                                class="form-textarea"
+                                placeholder="Estado de encías, lengua, paladar, mejillas..."
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="tejidos_duros" class="form-label">Tejidos Duros</label>
+                            <textarea
+                                id="tejidos_duros"
+                                x-model="formData.examen.tejidos_duros"
+                                rows="3"
+                                class="form-textarea"
+                                placeholder="Estado de dientes, oclusión..."
+                            ></textarea>
+                        </div>
+
+                        <div>
+                            <label for="hallazgos" class="form-label">Hallazgos Relevantes</label>
+                            <textarea
+                                id="hallazgos"
+                                x-model="formData.examen.hallazgos"
+                                rows="4"
+                                class="form-textarea"
+                                placeholder="Caries, fracturas, lesiones, etc..."
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 3: Signos Vitales -->
+            <div class="form-section" :class="{ active: currentStep === 3 }">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                        <i data-lucide="heart-pulse" class="w-6 h-6 inline mr-2 text-primary"></i>
+                        Signos Vitales
+                    </h2>
+
+                    <div class="vitales-grid">
+                        <div>
+                            <label for="presion_arterial" class="form-label">Presión Arterial (mmHg)</label>
+                            <input
+                                type="text"
+                                id="presion_arterial"
+                                x-model="formData.vitales.presion_arterial"
+                                class="form-input"
+                                placeholder="120/80"
+                            >
+                            <p class="form-help">Formato: sistólica/diastólica</p>
+                        </div>
+
+                        <div>
+                            <label for="frecuencia_cardiaca" class="form-label">Frecuencia Cardíaca (lpm)</label>
+                            <input
+                                type="number"
+                                id="frecuencia_cardiaca"
+                                x-model="formData.vitales.frecuencia_cardiaca"
+                                class="form-input"
+                                placeholder="70"
+                                min="40"
+                                max="200"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="temperatura" class="form-label">Temperatura (°C)</label>
+                            <input
+                                type="number"
+                                id="temperatura"
+                                x-model="formData.vitales.temperatura"
+                                class="form-input"
+                                placeholder="36.5"
+                                step="0.1"
+                                min="35"
+                                max="42"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="saturacion_oxigeno" class="form-label">Saturación O₂ (%)</label>
+                            <input
+                                type="number"
+                                id="saturacion_oxigeno"
+                                x-model="formData.vitales.saturacion_oxigeno"
+                                class="form-input"
+                                placeholder="98"
+                                min="70"
+                                max="100"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="peso" class="form-label">Peso (kg)</label>
+                            <input
+                                type="number"
+                                id="peso"
+                                x-model="formData.vitales.peso"
+                                class="form-input"
+                                placeholder="70"
+                                step="0.1"
+                                min="1"
+                                max="300"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="talla" class="form-label">Talla (cm)</label>
+                            <input
+                                type="number"
+                                id="talla"
+                                x-model="formData.vitales.talla"
+                                class="form-input"
+                                placeholder="170"
+                                min="50"
+                                max="250"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label for="observaciones_vitales" class="form-label">Observaciones</label>
+                        <textarea
+                            id="observaciones_vitales"
+                            x-model="formData.vitales.observaciones"
+                            rows="3"
+                            class="form-textarea"
+                            placeholder="Observaciones sobre los signos vitales..."
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 4: Odontograma -->
+            <div class="form-section" :class="{ active: currentStep === 4 }">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                        <i data-lucide="smile" class="w-6 h-6 inline mr-2 text-primary"></i>
+                        Odontograma (Sistema FDI)
+                    </h2>
+
+                    <div class="mb-6">
+                        <p class="text-sm text-gray-600 mb-4">
+                            Selecciona las piezas dentales afectadas haciendo clic sobre ellas.
+                            Usa las herramientas para marcar el estado de cada pieza.
+                        </p>
+
+                        <div class="flex gap-2 mb-4">
+                            <button
+                                type="button"
+                                @click="marcadorActual = 'afectado'"
+                                class="btn btn--secondary"
+                                :class="{ 'btn--primary': marcadorActual === 'afectado' }"
+                            >
+                                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                                Afectado
+                            </button>
+                            <button
+                                type="button"
+                                @click="marcadorActual = 'tratado'"
+                                class="btn btn--secondary"
+                                :class="{ 'btn--primary': marcadorActual === 'tratado' }"
+                            >
+                                <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                Tratado
+                            </button>
+                            <button
+                                type="button"
+                                @click="marcadorActual = 'ausente'"
+                                class="btn btn--secondary"
+                                :class="{ 'btn--primary': marcadorActual === 'ausente' }"
+                            >
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                Ausente
+                            </button>
+                            <button
+                                type="button"
+                                @click="limpiarOdontograma()"
+                                class="btn btn--secondary ml-auto"
+                            >
+                                <i data-lucide="eraser" class="w-4 h-4"></i>
+                                Limpiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="odontograma-interactive">
+                        <!-- Cuadrante 1 y 2 (Superior) -->
+                        <div class="cuadrante-section">
+                            <h3 class="font-semibold text-gray-700 mb-2">Arcada Superior</h3>
+                            <div class="flex gap-4">
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-2 text-center">Cuadrante 1 (Derecha)</p>
+                                    <div class="tooth-grid" x-html="renderToothGrid(1)"></div>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-2 text-center">Cuadrante 2 (Izquierda)</p>
+                                    <div class="tooth-grid" x-html="renderToothGrid(2)"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cuadrante 4 y 3 (Inferior) -->
+                        <div class="cuadrante-section">
+                            <h3 class="font-semibold text-gray-700 mb-2">Arcada Inferior</h3>
+                            <div class="flex gap-4">
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-2 text-center">Cuadrante 4 (Derecha)</p>
+                                    <div class="tooth-grid" x-html="renderToothGrid(4)"></div>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-gray-500 mb-2 text-center">Cuadrante 3 (Izquierda)</p>
+                                    <div class="tooth-grid" x-html="renderToothGrid(3)"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label for="notas_odontograma" class="form-label">Notas del Odontograma</label>
+                        <textarea
+                            id="notas_odontograma"
+                            x-model="formData.odontograma.notas"
+                            rows="3"
+                            class="form-textarea"
+                            placeholder="Observaciones generales del odontograma..."
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección 5: Anexos -->
+            <div class="form-section" :class="{ active: currentStep === 5 }">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                        <i data-lucide="image" class="w-6 h-6 inline mr-2 text-primary"></i>
+                        Anexos e Imágenes
+                    </h2>
+
+                    <div>
+                        <label class="form-label">Tipo de Anexo</label>
+                        <select x-model="tipoAnexo" class="form-select mb-4">
+                            <option value="radiografia">Radiografía</option>
+                            <option value="fotografia">Fotografía</option>
+                            <option value="tomografia">Tomografía</option>
+                            <option value="documento">Documento</option>
+                        </select>
+
+                        <div
+                            class="upload-area"
+                            @click="$refs.fileInput.click()"
+                            @dragover.prevent="$el.classList.add('dragover')"
+                            @dragleave.prevent="$el.classList.remove('dragover')"
+                            @drop.prevent="handleFileDrop($event)"
+                        >
+                            <i data-lucide="upload-cloud" class="w-12 h-12 mx-auto mb-3 text-gray-400"></i>
+                            <p class="text-gray-600 font-medium mb-2">
+                                Arrastra archivos aquí o haz clic para seleccionar
+                            </p>
+                            <p class="text-sm text-gray-500">
+                                Formatos: JPG, PNG, PDF (máx. 5MB)
+                            </p>
+                            <input
+                                type="file"
+                                x-ref="fileInput"
+                                @change="handleFileSelect($event)"
+                                accept="image/*,.pdf"
+                                multiple
+                                class="hidden"
+                            >
+                        </div>
+
+                        <div x-show="archivosSeleccionados.length > 0" class="preview-grid">
+                            <template x-for="(archivo, index) in archivosSeleccionados" :key="index">
+                                <div class="preview-item">
+                                    <img :src="archivo.preview" :alt="archivo.name">
+                                    <button
+                                        type="button"
+                                        @click="eliminarArchivo(index)"
+                                        class="preview-remove"
+                                    >
+                                        <i data-lucide="x" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label for="notas_generales" class="form-label">Notas Generales</label>
+                        <textarea
+                            id="notas_generales"
+                            x-model="formData.notas_generales"
+                            rows="4"
+                            class="form-textarea"
+                            placeholder="Notas adicionales sobre la evaluación..."
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de navegación -->
+            <div class="card mt-6">
+                <div class="flex justify-between items-center">
+                    <button
+                        type="button"
+                        @click="anteriorPaso()"
+                        class="btn btn--secondary"
+                        :disabled="currentStep === 1"
+                    >
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                        Anterior
+                    </button>
+
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600">
+                            Paso <span class="font-bold" x-text="currentStep"></span> de 5
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        @click="siguientePaso()"
+                        class="btn btn--primary"
+                        x-show="currentStep < 5"
+                    >
+                        Siguiente
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="btn btn--primary"
+                        x-show="currentStep === 5"
+                        :disabled="guardando"
+                    >
+                        <i data-lucide="check-circle" class="w-5 h-5"></i>
+                        <span x-text="guardando ? 'Guardando...' : 'Finalizar y Guardar'"></span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Verificar autenticación
+if (!localStorage.getItem('token')) {
+    window.location.href = '/';
+}
+
+function evaluacionApp(episodioId) {
+    return {
+        episodioId: episodioId,
+        currentStep: 1,
+        guardando: false,
+        marcadorActual: 'afectado',
+        tipoAnexo: 'radiografia',
+        archivosSeleccionados: [],
+        formData: {
+            anamnesis: {
+                motivo_consulta: '',
+                enfermedad_actual: '',
+                antecedentes: '',
+                tiene_alergias: 'false',
+                alergias: ''
+            },
+            examen: {
+                inspeccion_oral: '',
+                tejidos_blandos: '',
+                tejidos_duros: '',
+                hallazgos: ''
+            },
+            vitales: {
+                presion_arterial: '',
+                frecuencia_cardiaca: null,
+                temperatura: null,
+                saturacion_oxigeno: null,
+                peso: null,
+                talla: null,
+                observaciones: ''
+            },
+            odontograma: {
+                piezas: {},
+                notas: ''
+            },
+            notas_generales: ''
+        },
+
+        async cargarDatos() {
+            // Intentar cargar evaluación existente
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/historias-clinicas/evaluaciones/episodio/${this.episodioId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const evaluacion = await response.json();
+                    // Cargar datos existentes
+                    if (evaluacion.anamnesis) {
+                        this.formData.anamnesis = { ...this.formData.anamnesis, ...JSON.parse(evaluacion.anamnesis) };
+                    }
+                    if (evaluacion.examen_clinico) {
+                        this.formData.examen = { ...this.formData.examen, ...JSON.parse(evaluacion.examen_clinico) };
+                    }
+                    if (evaluacion.signos_vitales) {
+                        this.formData.vitales = { ...this.formData.vitales, ...JSON.parse(evaluacion.signos_vitales) };
+                    }
+                    if (evaluacion.notas) {
+                        this.formData.notas_generales = evaluacion.notas;
+                    }
+                }
+            } catch (error) {
+                console.log('No se encontró evaluación previa, creando nueva');
+            }
+
+            this.$nextTick(() => lucide.createIcons());
+        },
+
+        siguientePaso() {
+            if (this.currentStep < 5) {
+                this.currentStep++;
+                this.$nextTick(() => lucide.createIcons());
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        },
+
+        anteriorPaso() {
+            if (this.currentStep > 1) {
+                this.currentStep--;
+                this.$nextTick(() => lucide.createIcons());
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        },
+
+        async guardarBorrador() {
+            this.guardando = true;
+            await this.enviarDatos(false);
+            this.guardando = false;
+        },
+
+        async guardarEvaluacion() {
+            this.guardando = true;
+            const exito = await this.enviarDatos(true);
+            if (exito) {
+                // Redirigir a la historia clínica
+                setTimeout(() => {
+                    this.volverHistoria();
+                }, 1000);
+            }
+            this.guardando = false;
+        },
+
+        async enviarDatos(esGuardadoFinal) {
+            try {
+                const token = localStorage.getItem('token');
+
+                // Construir anamnesis como objeto JSON
+                const anamnesis = {
+                    motivo_consulta: this.formData.anamnesis.motivo_consulta,
+                    enfermedad_actual: this.formData.anamnesis.enfermedad_actual,
+                    antecedentes: this.formData.anamnesis.antecedentes,
+                    tiene_alergias: this.formData.anamnesis.tiene_alergias === 'true',
+                    alergias: this.formData.anamnesis.alergias
+                };
+
+                // Construir examen clínico como objeto JSON
+                const examenClinico = {
+                    inspeccion_oral: this.formData.examen.inspeccion_oral,
+                    tejidos_blandos: this.formData.examen.tejidos_blandos,
+                    tejidos_duros: this.formData.examen.tejidos_duros,
+                    hallazgos: this.formData.examen.hallazgos
+                };
+
+                // Signos vitales ya es un objeto
+                const signosVitales = {
+                    presion_arterial: this.formData.vitales.presion_arterial,
+                    frecuencia_cardiaca: this.formData.vitales.frecuencia_cardiaca ? parseInt(this.formData.vitales.frecuencia_cardiaca) : null,
+                    temperatura: this.formData.vitales.temperatura ? parseFloat(this.formData.vitales.temperatura) : null,
+                    saturacion_oxigeno: this.formData.vitales.saturacion_oxigeno ? parseInt(this.formData.vitales.saturacion_oxigeno) : null,
+                    peso: this.formData.vitales.peso ? parseFloat(this.formData.vitales.peso) : null,
+                    talla: this.formData.vitales.talla ? parseInt(this.formData.vitales.talla) : null,
+                    observaciones: this.formData.vitales.observaciones
+                };
+
+                // Crear o actualizar evaluación - ENVIAR OBJETOS, NO STRINGS
+                const evaluacionData = {
+                    episodio_id: this.episodioId,
+                    anamnesis: anamnesis,
+                    examen_clinico: examenClinico,
+                    signos_vitales: signosVitales,
+                    notas: this.formData.notas_generales
+                };
+
+                console.log('📤 Enviando evaluación:', evaluacionData);
+
+                const response = await fetch('/api/historias-clinicas/evaluaciones', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(evaluacionData)
+                });
+
+                console.log('📥 Respuesta del servidor:', response.status, response.statusText);
+
+                if (response.ok) {
+                    const evaluacion = await response.json();
+                    console.log('✅ Evaluación creada:', evaluacion);
+
+                    // Si hay datos de odontograma, guardarlos
+                    if (Object.keys(this.formData.odontograma.piezas).length > 0) {
+                        console.log('💾 Guardando odontograma...');
+                        await this.guardarOdontograma(evaluacion.id);
+                    }
+
+                    // Si hay archivos, subirlos
+                    if (this.archivosSeleccionados.length > 0) {
+                        console.log('📁 Subiendo archivos...');
+                        await this.subirArchivos();
+                    }
+
+                    alert(esGuardadoFinal ? 'Evaluación guardada exitosamente' : 'Borrador guardado');
+                    return true;
+                } else {
+                    const error = await response.json().catch(() => ({ detail: 'Error de validación' }));
+                    console.error('❌ Error del servidor:', error);
+
+                    // Mostrar error más detallado
+                    let errorMsg = 'Error al guardar: ';
+                    if (error.detail) {
+                        if (typeof error.detail === 'string') {
+                            errorMsg += error.detail;
+                        } else if (Array.isArray(error.detail)) {
+                            errorMsg += error.detail.map(e => `${e.loc ? e.loc.join('.') : ''}: ${e.msg}`).join('\n');
+                        } else {
+                            errorMsg += JSON.stringify(error.detail);
+                        }
+                    } else {
+                        errorMsg += 'Error desconocido';
+                    }
+
+                    alert(errorMsg);
+                    return false;
+                }
+            } catch (error) {
+                console.error('❌ Excepción al guardar:', error);
+                alert(`Error de conexión al guardar la evaluación:\n\n${error.message}`);
+                return false;
+            }
+        },
+
+        async guardarOdontograma(evaluacionId) {
+            try {
+                const token = localStorage.getItem('token');
+                const piezasArray = Object.entries(this.formData.odontograma.piezas).map(([codigo, estado]) => ({
+                    pieza_codigo: codigo,
+                    estado: estado,
+                    superficie: null,
+                    hallazgos: null
+                }));
+
+                const odontogramaData = {
+                    evaluacion_id: evaluacionId,
+                    esquema: 'FDI',
+                    piezas: piezasArray,
+                    notas: this.formData.odontograma.notas
+                };
+
+                await fetch('/api/historias-clinicas/odontogramas', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(odontogramaData)
+                });
+            } catch (error) {
+                console.error('Error al guardar odontograma:', error);
+            }
+        },
+
+        async subirArchivos() {
+            const token = localStorage.getItem('token');
+
+            for (const archivo of this.archivosSeleccionados) {
+                try {
+                    const formData = new FormData();
+                    formData.append('episodio_id', this.episodioId);
+                    formData.append('tipo', this.tipoAnexo);
+                    formData.append('file', archivo.file);
+
+                    await fetch('/api/historias-clinicas/anexos/upload', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: formData
+                    });
+                } catch (error) {
+                    console.error('Error al subir archivo:', error);
+                }
+            }
+        },
+
+        renderToothGrid(cuadrante) {
+            let html = '';
+            for (let i = 1; i <= 8; i++) {
+                const piezaCodigo = `${cuadrante}${i}`;
+                const estado = this.formData.odontograma.piezas[piezaCodigo] || '';
+                const claseEstado = estado ? estado : '';
+
+                html += `
+                    <button
+                        type="button"
+                        class="tooth-button ${claseEstado}"
+                        onclick="window.alpineEvaluacion.marcarPieza('${piezaCodigo}')"
+                    >
+                        <span>${piezaCodigo}</span>
+                    </button>
+                `;
+            }
+            return html;
+        },
+
+        marcarPieza(piezaCodigo) {
+            if (this.formData.odontograma.piezas[piezaCodigo] === this.marcadorActual) {
+                // Si ya está marcado con el mismo estado, desmarcarlo
+                delete this.formData.odontograma.piezas[piezaCodigo];
+            } else {
+                // Marcar con el estado actual
+                this.formData.odontograma.piezas[piezaCodigo] = this.marcadorActual;
+            }
+            // Forzar re-render
+            this.$nextTick(() => {
+                lucide.createIcons();
+            });
+        },
+
+        limpiarOdontograma() {
+            if (confirm('¿Deseas limpiar todas las marcas del odontograma?')) {
+                this.formData.odontograma.piezas = {};
+            }
+        },
+
+        handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            this.procesarArchivos(files);
+        },
+
+        handleFileDrop(event) {
+            event.currentTarget.classList.remove('dragover');
+            const files = Array.from(event.dataTransfer.files);
+            this.procesarArchivos(files);
+        },
+
+        procesarArchivos(files) {
+            files.forEach(file => {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert(`El archivo ${file.name} es muy grande (máx. 5MB)`);
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    this.archivosSeleccionados.push({
+                        file: file,
+                        name: file.name,
+                        preview: e.target.result
+                    });
+                };
+                reader.readAsDataURL(file);
+            });
+        },
+
+        eliminarArchivo(index) {
+            this.archivosSeleccionados.splice(index, 1);
+        },
+
+        async volverHistoria() {
+            try {
+                const token = localStorage.getItem('token');
+
+                // Obtener episodio para conseguir historia_id
+                const episodioRes = await fetch(`/api/historias-clinicas/episodios/${this.episodioId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!episodioRes.ok) {
+                    throw new Error('No se pudo obtener información del episodio');
+                }
+
+                const episodio = await episodioRes.json();
+
+                // Obtener historia para conseguir paciente_id
+                const historiaRes = await fetch(`/api/historias-clinicas/${episodio.historia_id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (historiaRes.ok) {
+                    const historia = await historiaRes.json();
+                    // Redirigir a la historia del paciente
+                    window.location.href = `/historias/paciente/${historia.paciente_id}`;
+                } else {
+                    // Si no funciona, intentar con endpoint alternativo
+                    const historiaRes2 = await fetch(`/api/historias-clinicas/paciente/${episodio.historia_id}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (historiaRes2.ok) {
+                        const historia2 = await historiaRes2.json();
+                        window.location.href = `/historias/paciente/${historia2.paciente_id}`;
+                    } else {
+                        throw new Error('No se pudo obtener la historia clínica');
+                    }
+                }
+            } catch (error) {
+                console.error('Error al volver a historia:', error);
+                // Fallback a lista de historias
+                alert('Evaluación guardada. Redirigiendo a lista de historias...');
+                window.location.href = '/historias';
+            }
+        }
+    }
+}
+
+// Exponer función global para odontograma
+window.alpineEvaluacion = null;
+document.addEventListener('alpine:init', () => {
+    Alpine.magic('nextTick', () => {
+        return (callback) => {
+            queueMicrotask(callback);
+        };
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        const alpineEl = document.querySelector('[x-data*="evaluacionApp"]');
+        if (alpineEl) {
+            window.alpineEvaluacion = Alpine.$data(alpineEl);
+        }
+    }, 100);
+});
+</script>
+{% endblock %}

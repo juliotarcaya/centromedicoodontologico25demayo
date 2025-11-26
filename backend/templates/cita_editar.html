@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Cita - Sistema de Historias Clínicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light" x-data="formEditarCita()">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a :href="`/turnos/${citaId}`" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Editar Cita</h1>
+                        <p class="text-xs text-gray-500">Modificar información de la cita</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Mensaje de error/éxito -->
+        <div id="message" class="hidden mb-6"></div>
+
+        <!-- Loading -->
+        <div x-show="loadingData" class="text-center py-12">
+            <svg class="animate-spin h-8 w-8 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500 mt-4">Cargando información...</p>
+        </div>
+
+        <!-- Formulario -->
+        <form
+            x-show="!loadingData"
+            id="form-cita"
+            class="space-y-6"
+            @submit.prevent="submitForm"
+        >
+            <!-- Información no editable -->
+            <div class="card bg-blue-50 border-blue-200">
+                <h3 class="text-lg font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    Información de la Cita
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <label class="font-medium text-blue-700">Paciente:</label>
+                        <p class="text-blue-900" x-text="citaOriginal.paciente ? `${citaOriginal.paciente.nombre} ${citaOriginal.paciente.apellido}` : 'Cargando...'"></p>
+                    </div>
+                    <div>
+                        <label class="font-medium text-blue-700">Profesional:</label>
+                        <p class="text-blue-900" x-text="citaOriginal.profesional ? citaOriginal.profesional.nombre_completo : 'Cargando...'"></p>
+                    </div>
+                </div>
+
+                <p class="text-xs text-blue-600 mt-3">
+                    <i data-lucide="alert-circle" class="w-3 h-3 inline"></i>
+                    Para cambiar el paciente o profesional, cancele esta cita y cree una nueva.
+                </p>
+            </div>
+
+            <!-- Fecha, Hora y Duración -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-primary"></i>
+                    Fecha y Horario
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Fecha -->
+                    <div>
+                        <label for="fecha" class="block text-sm font-medium text-gray-700 mb-2">
+                            Fecha <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            id="fecha"
+                            name="fecha"
+                            required
+                            class="input"
+                            x-model="form.fecha"
+                            :min="minDate"
+                        >
+                    </div>
+
+                    <!-- Hora -->
+                    <div>
+                        <label for="hora" class="block text-sm font-medium text-gray-700 mb-2">
+                            Hora <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="time"
+                            id="hora"
+                            name="hora"
+                            required
+                            class="input"
+                            x-model="form.hora"
+                            step="900"
+                        >
+                    </div>
+
+                    <!-- Duración -->
+                    <div>
+                        <label for="duracion_minutos" class="block text-sm font-medium text-gray-700 mb-2">
+                            Duración (minutos) <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            id="duracion_minutos"
+                            name="duracion_minutos"
+                            required
+                            class="input"
+                            x-model="form.duracion_minutos"
+                        >
+                            <option value="15">15 minutos</option>
+                            <option value="30">30 minutos</option>
+                            <option value="45">45 minutos</option>
+                            <option value="60">1 hora</option>
+                            <option value="90">1.5 horas</option>
+                            <option value="120">2 horas</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detalles de la Cita -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="clipboard" class="w-5 h-5 text-primary"></i>
+                    Detalles de la Cita
+                </h3>
+
+                <div class="space-y-4">
+                    <!-- Estado -->
+                    <div>
+                        <label for="estado" class="block text-sm font-medium text-gray-700 mb-2">
+                            Estado <span class="text-danger">*</span>
+                        </label>
+                        <select
+                            id="estado"
+                            name="estado"
+                            required
+                            class="input"
+                            x-model="form.estado"
+                        >
+                            <option value="pendiente">Pendiente</option>
+                            <option value="confirmada">Confirmada</option>
+                            <option value="en_curso">En curso</option>
+                            <option value="completada">Completada</option>
+                            <option value="cancelada">Cancelada</option>
+                            <option value="no_asistio">No asistió</option>
+                        </select>
+                    </div>
+
+                    <!-- Motivo -->
+                    <div>
+                        <label for="motivo" class="block text-sm font-medium text-gray-700 mb-2">
+                            Motivo de la Consulta
+                        </label>
+                        <input
+                            type="text"
+                            id="motivo"
+                            name="motivo"
+                            class="input"
+                            x-model="form.motivo"
+                            placeholder="Ej: Control odontológico, Limpieza dental, Urgencia..."
+                            maxlength="255"
+                        >
+                    </div>
+
+                    <!-- Notas -->
+                    <div>
+                        <label for="notas" class="block text-sm font-medium text-gray-700 mb-2">
+                            Notas Adicionales
+                        </label>
+                        <textarea
+                            id="notas"
+                            name="notas"
+                            rows="3"
+                            class="input"
+                            x-model="form.notas"
+                            placeholder="Información adicional sobre la cita..."
+                        ></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="flex justify-end gap-4">
+                <a :href="`/turnos/${citaId}`" class="btn btn-secondary">
+                    <i data-lucide="x" class="w-4 h-4 inline mr-2"></i>
+                    Cancelar
+                </a>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    :disabled="loading"
+                    x-bind:class="{ 'opacity-50 cursor-not-allowed': loading }"
+                >
+                    <span x-show="!loading" class="flex items-center">
+                        <i data-lucide="check" class="w-4 h-4 inline mr-2"></i>
+                        Guardar Cambios
+                    </span>
+                    <span x-show="loading" class="flex items-center">
+                        <svg class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Guardando...
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    const token = localStorage.getItem('token');
+    const citaId = {{ cita_id }};
+
+    function formEditarCita() {
+        return {
+            loading: false,
+            loadingData: true,
+            citaOriginal: {},
+            minDate: new Date().toISOString().split('T')[0],
+            form: {
+                fecha: '',
+                hora: '',
+                duracion_minutos: 30,
+                motivo: '',
+                notas: '',
+                estado: 'pendiente'
+            },
+
+            async init() {
+                await this.cargarCita();
+                lucide.createIcons();
+            },
+
+            async cargarCita() {
+                try {
+                    const response = await fetch(`/api/citas/${citaId}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (response.ok) {
+                        this.citaOriginal = await response.json();
+
+                        // Extraer fecha y hora
+                        const fechaHora = new Date(this.citaOriginal.fecha_hora);
+                        this.form.fecha = fechaHora.toISOString().split('T')[0];
+                        this.form.hora = fechaHora.toTimeString().slice(0, 5);
+                        this.form.duracion_minutos = this.citaOriginal.duracion_minutos;
+                        this.form.motivo = this.citaOriginal.motivo || '';
+                        this.form.notas = this.citaOriginal.notas || '';
+                        this.form.estado = this.citaOriginal.estado;
+                    } else if (response.status === 404) {
+                        showMessage('Cita no encontrada', 'error');
+                        setTimeout(() => window.location.href = '/turnos', 2000);
+                    } else if (response.status === 401) {
+                        window.location.href = '/';
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Error al cargar la cita', 'error');
+                } finally {
+                    this.loadingData = false;
+                    this.$nextTick(() => lucide.createIcons());
+                }
+            },
+
+            async submitForm() {
+                if (this.loading) return;
+
+                this.loading = true;
+                hideMessage();
+
+                try {
+                    // Combinar fecha y hora
+                    const fechaHora = `${this.form.fecha}T${this.form.hora}:00`;
+
+                    const citaData = {
+                        fecha_hora: fechaHora,
+                        duracion_minutos: parseInt(this.form.duracion_minutos),
+                        motivo: this.form.motivo || null,
+                        notas: this.form.notas || null,
+                        estado: this.form.estado
+                    };
+
+                    const response = await fetch(`/api/citas/${citaId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(citaData)
+                    });
+
+                    if (response.ok) {
+                        const cita = await response.json();
+                        showMessage('Cita actualizada exitosamente', 'success');
+
+                        setTimeout(() => {
+                            window.location.href = `/turnos/${cita.id}`;
+                        }, 1500);
+                    } else {
+                        const error = await response.json();
+                        showMessage(error.detail || 'Error al actualizar la cita', 'error');
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('Error al comunicarse con el servidor', 'error');
+                } finally {
+                    this.loading = false;
+                }
+            }
+        };
+    }
+
+    function showMessage(message, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.className = type === 'success'
+            ? 'bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg flex items-center gap-2'
+            : 'bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg flex items-center gap-2';
+
+        const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+        messageDiv.innerHTML = `
+            <i data-lucide="${icon}" class="w-5 h-5"></i>
+            <span>${message}</span>
+        `;
+        messageDiv.classList.remove('hidden');
+        lucide.createIcons();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hideMessage() {
+        document.getElementById('message').classList.add('hidden');
+    }
+</script>
+{% endblock %}

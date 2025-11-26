@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJhZG1pbkBjbGluaWNhLmNvbSIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NjM5ODE5OTksImlhdCI6MTc2Mzk4MDE5OX0.tuUwo45ZnJ-xX9t2M7pIS-vwHtTc9VF0tyK5tb7Oqds\" echo \"=== Test 1: Obtener todas las citas ===\" curl -s \"http://localhost:8000/api/citas\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(echo -e \"\\n\\n=== Test 2: Filtrar por estado PENDIENTE (mayúsculas) ===\" curl -s \"http://localhost:8000/api/citas?estado=PENDIENTE\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(echo -e \"\\n\\n=== Test 3: Filtrar por estado pendiente (minúsculas) ===\" curl -s \"http://localhost:8000/api/citas?estado=pendiente\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(echo -e \"\\n\\n=== Test 4: Obtener estadísticas ===\" curl -s \"http://localhost:8000/api/citas/estadisticas\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(/dev/null)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJhZG1pbkBjbGluaWNhLmNvbSIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NjM5ODg4ODgsImlhdCI6MTc2Mzk4NzA4OH0.BTD6NpCw2wSdW8bZeb8uks5oHlih_gOghjcQ12QCzg8\")",
+      "Bash(echo \"=== Test 1: Obtener TODAS las citas (sin filtro) ===\" curl -s \"http://localhost:8000/api/citas\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(echo \"=== Test 2: Filtrar por estado=PENDIENTE ===\" curl -s \"http://localhost:8000/api/citas?estado=PENDIENTE\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(backend/app/schemas/paciente.py)",
+      "Bash(curl:*)",
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJhZG1pbkBjbGluaWNhLmNvbSIsInR5cGUiOiJhY2Nlc3MiLCJleHAiOjE3NjM5OTA2NzMsImlhdCI6MTc2Mzk4ODg3M30.wtVccVt-r-4KcYBrqiy8byHoCUWJY4AGR5uQYH0ESgw\")",
+      "Bash(echo \"=== Estadísticas de Pacientes ===\" curl -s \"http://localhost:8000/api/pacientes/estadisticas\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(python -c:*)",
+      "Bash(echo -e \"\\n\\n=== Estadísticas de Citas ===\" curl -s \"http://localhost:8000/api/citas/estadisticas\" -H \"Authorization: Bearer $TOKEN\")",
+      "Bash(python:*)",
+      "WebSearch",
+      "Bash(nul)",
+      "Bash(dir /s /b D:pj2026historias_clinicas_3*.py 2)",
+      "Bash(findstr:*)",
+      "Bash(taskkill:*)",
+      "Bash(start /B python main.py)",
+      "Bash(server.log)",
+      "Bash(timeout /t 3 /nobreak)",
+      "Bash(ping:*)",
+      "Bash(dir \"D:\\pj2026\\historias_clinicas_3\\backend\\templates\\historias*.html\" /b)",
+      "Bash(netstat:*)",
+      "Bash(dir:*)",
+      "Bash(timeout /t 5 /nobreak)",
+      "Bash(find:*)",
+      "Bash(tasklist:*)",
+      "Bash(powershell -Command \"Get-Process | Where-Object {$_ProcessName -eq ''python''} | Select-Object Id, CPU, StartTime\")",
+      "Bash(powershell -Command \"Get-Content ''D:\\pj2026\\historias_clinicas_3\\backend\\templates\\historia_clinica.html'' | Select-Object -Last 400\")",
+      "Bash(powershell -Command \"Select-String -Path ''D:\\pj2026\\historias_clinicas_3\\backend\\app\\repositories\\historia_clinica_repository.py'' -Pattern ''Episodio'' | Select-Object -First 5\")",
+      "Bash(powershell:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

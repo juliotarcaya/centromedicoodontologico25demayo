@@ -1,0 +1,626 @@
+{% extends "base.html" %}
+
+{% block title %}Citas - Sistema de Historias Clínicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo y título -->
+                <div class="flex items-center gap-3">
+                    <a href="/dashboard" class="h-10 w-10 bg-primary rounded-xl flex items-center justify-center hover:bg-blue-600">
+                        <i data-lucide="calendar" class="w-6 h-6 text-white"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Agenda de Citas</h1>
+                        <p class="text-xs text-gray-500">Gestión de turnos médicos</p>
+                    </div>
+                </div>
+
+                <!-- Acciones del usuario -->
+                <div class="flex items-center gap-4">
+                    <a href="/dashboard" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="home" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <button class="p-2 hover:bg-gray-100 rounded-xl relative">
+                        <i data-lucide="bell" class="w-5 h-5 text-gray-600"></i>
+                    </button>
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-xl">
+                            <div class="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">AD</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header con estadísticas y botón nuevo -->
+        <div class="mb-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-900 mb-2">Agenda de Citas</h2>
+                    <p class="text-gray-600 text-base flex items-center gap-2">
+                        <i data-lucide="calendar-check" class="w-5 h-5 text-blue-500"></i>
+                        Administra las citas y turnos médicos de forma eficiente
+                    </p>
+                </div>
+                <a href="/turnos/nuevo" class="btn btn-primary shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105 flex items-center gap-2 px-6 py-3">
+                    <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+                    <span class="font-semibold">Nueva Cita</span>
+                </a>
+            </div>
+
+            <!-- Estadísticas -->
+            <div id="estadisticas" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-5 mb-8">
+                <!-- Se cargarán dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="card mb-8 shadow-md">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
+                        <i data-lucide="filter" class="h-5 w-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Filtros de búsqueda</h3>
+                        <p class="text-xs text-gray-500">Refina los resultados de tu búsqueda</p>
+                    </div>
+                </div>
+                <button onclick="limpiarFiltros()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors duration-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                    Limpiar filtros
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
+                <!-- Búsqueda -->
+                <div class="md:col-span-2">
+                    <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                        <i data-lucide="search" class="h-4 w-4 text-blue-600"></i>
+                        Buscar cita
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="search" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input
+                            type="text"
+                            id="buscar"
+                            name="buscar"
+                            class="input pl-12 h-12 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Buscar por paciente o motivo..."
+                        >
+                    </div>
+                </div>
+
+                <!-- Filtro por estado -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                        <i data-lucide="list-filter" class="h-4 w-4 text-green-600"></i>
+                        Estado
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="check-circle-2" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <select id="estado" name="estado" class="input pl-12 h-12 text-sm font-medium focus:ring-2 focus:ring-green-500 focus:border-green-500 appearance-none bg-white">
+                            <option value="">Todos los estados</option>
+                            <option value="PENDIENTE">Pendiente</option>
+                            <option value="CONFIRMADA">Confirmada</option>
+                            <option value="EN_CURSO">En curso</option>
+                            <option value="COMPLETADA">Completada</option>
+                            <option value="CANCELADA">Cancelada</option>
+                            <option value="NO_ASISTIO">No asistió</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                            <i data-lucide="chevron-down" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filtro por fecha -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm font-semibold text-gray-700 mb-3">
+                        <i data-lucide="calendar-range" class="h-4 w-4 text-purple-600"></i>
+                        Fecha
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i data-lucide="calendar" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input type="date" id="fecha" name="fecha" class="input pl-12 h-12 text-sm font-medium focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de citas -->
+        <div class="card shadow-md">
+            <div class="flex items-center gap-3 mb-6 pb-6 border-b-2 border-gray-100">
+                <div class="h-10 w-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="calendar-days" class="h-5 w-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-gray-900">Listado de Citas</h3>
+                    <p class="text-xs text-gray-500">Visualiza y gestiona todas las citas programadas</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <div id="citas-table">
+                    <!-- Loading spinner -->
+                    <div class="text-center py-16">
+                        <div class="inline-block">
+                            <svg class="animate-spin h-12 w-12 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-gray-600 font-medium mt-6 text-base">Cargando citas...</p>
+                        <p class="text-gray-400 text-sm mt-2">Por favor espera un momento</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticación
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    const API_URL = '/api/citas';
+    const token = localStorage.getItem('token');
+
+    // Cargar estadísticas
+    async function cargarEstadisticas() {
+        try {
+            const response = await fetch(`${API_URL}/estadisticas`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                const stats = await response.json();
+                renderEstadisticas(stats);
+            }
+        } catch (error) {
+            console.error('Error cargando estadísticas:', error);
+        }
+    }
+
+    let filtroActivo = ''; // Variable global para tracking del filtro activo
+    let cambiosProgramaticos = false; // Flag para distinguir cambios programáticos de manuales
+
+    // Mapeo de colores de ring para cada tipo de tarjeta
+    const ringColors = {
+        '': 'ring-slate-400',
+        'hoy': 'ring-blue-400',
+        'PENDIENTE': 'ring-yellow-400',
+        'CONFIRMADA': 'ring-green-400',
+        'COMPLETADA': 'ring-purple-400',
+        'EN_CURSO': 'ring-cyan-400',
+        'CANCELADA': 'ring-red-400',
+        'NO_ASISTIO': 'ring-gray-400'
+    };
+
+    function renderEstadisticas(stats) {
+        const container = document.getElementById('estadisticas');
+        container.innerHTML = `
+            <div onclick="filtrarPorEstado('')" data-filtro="" class="stat-card bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl p-6 border-2 border-slate-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-600 mb-2 tracking-wide uppercase">Todos</p>
+                        <p class="text-4xl font-bold text-slate-900 tabular-nums">${stats.total}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-slate-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="list" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorFecha('hoy')" data-filtro="hoy" class="stat-card bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl p-6 border-2 border-blue-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-blue-600 mb-2 tracking-wide uppercase">Hoy</p>
+                        <p class="text-4xl font-bold text-blue-900 tabular-nums">${stats.hoy}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-blue-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="calendar-days" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('PENDIENTE')" data-filtro="PENDIENTE" class="stat-card bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl p-6 border-2 border-yellow-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-yellow-700 mb-2 tracking-wide uppercase">Pendientes</p>
+                        <p class="text-4xl font-bold text-yellow-900 tabular-nums">${stats.pendientes}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-yellow-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="clock" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('CONFIRMADA')" data-filtro="CONFIRMADA" class="stat-card bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 border-2 border-green-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-green-700 mb-2 tracking-wide uppercase">Confirmadas</p>
+                        <p class="text-4xl font-bold text-green-900 tabular-nums">${stats.confirmadas}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-green-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="check-circle" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('COMPLETADA')" data-filtro="COMPLETADA" class="stat-card bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl p-6 border-2 border-purple-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-purple-700 mb-2 tracking-wide uppercase">Completadas</p>
+                        <p class="text-4xl font-bold text-purple-900 tabular-nums">${stats.completadas}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-purple-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="check-check" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('EN_CURSO')" data-filtro="EN_CURSO" class="stat-card bg-gradient-to-br from-cyan-50 to-cyan-100 rounded-2xl p-6 border-2 border-cyan-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-cyan-700 mb-2 tracking-wide uppercase">En curso</p>
+                        <p class="text-4xl font-bold text-cyan-900 tabular-nums">${stats.en_curso || 0}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-cyan-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="activity" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('CANCELADA')" data-filtro="CANCELADA" class="stat-card bg-gradient-to-br from-red-50 to-red-100 rounded-2xl p-6 border-2 border-red-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-red-700 mb-2 tracking-wide uppercase">Canceladas</p>
+                        <p class="text-4xl font-bold text-red-900 tabular-nums">${stats.canceladas}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-red-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="x-circle" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div onclick="filtrarPorEstado('NO_ASISTIO')" data-filtro="NO_ASISTIO" class="stat-card bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl p-6 border-2 border-gray-200 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-700 mb-2 tracking-wide uppercase">No asistió</p>
+                        <p class="text-4xl font-bold text-gray-900 tabular-nums">${stats.no_asistio}</p>
+                    </div>
+                    <div class="h-14 w-14 bg-gray-500 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300 shadow-lg">
+                        <i data-lucide="user-x" class="w-7 h-7 text-white"></i>
+                    </div>
+                </div>
+            </div>
+        `;
+        lucide.createIcons();
+        actualizarEstadoActivo();
+    }
+
+    // Función para actualizar el estado visual activo de las tarjetas
+    function actualizarEstadoActivo() {
+        const cards = document.querySelectorAll('.stat-card');
+        cards.forEach(card => {
+            const filtro = card.getAttribute('data-filtro');
+
+            // Remover todas las clases de ring de colores posibles
+            Object.values(ringColors).forEach(colorClass => {
+                card.classList.remove(colorClass);
+            });
+
+            if (filtro === filtroActivo) {
+                // Aplicar clases de estado activo con color específico
+                const ringColor = ringColors[filtro] || 'ring-slate-400';
+                card.classList.add('ring-4', 'ring-offset-2', 'shadow-2xl', 'scale-105', ringColor);
+                card.classList.remove('hover:shadow-xl');
+            } else {
+                // Remover clases de estado activo
+                card.classList.remove('ring-4', 'ring-offset-2', 'shadow-2xl', 'scale-105');
+                card.classList.add('hover:shadow-xl');
+            }
+        });
+    }
+
+    // Función para filtrar por estado cuando se hace click en una tarjeta
+    function filtrarPorEstado(estado) {
+        const estadoSelect = document.getElementById('estado');
+        const fechaInput = document.getElementById('fecha');
+
+        // Marcar como cambio programático para evitar conflictos con event listeners
+        cambiosProgramaticos = true;
+        estadoSelect.value = estado;
+        fechaInput.value = ''; // Limpiar filtro de fecha
+        cambiosProgramaticos = false; // Restaurar flag
+
+        filtroActivo = estado;
+        actualizarEstadoActivo(); // Actualizar el indicador visual
+        cargarCitas();
+    }
+
+    // Función para filtrar por fecha (hoy)
+    function filtrarPorFecha(tipo) {
+        const fechaInput = document.getElementById('fecha');
+        const estadoSelect = document.getElementById('estado');
+
+        if (tipo === 'hoy') {
+            // Establecer fecha de hoy usando fecha local (no UTC)
+            const hoy = new Date();
+            const year = hoy.getFullYear();
+            const month = String(hoy.getMonth() + 1).padStart(2, '0');
+            const day = String(hoy.getDate()).padStart(2, '0');
+            const fechaStr = `${year}-${month}-${day}`;
+
+            // Marcar como cambio programático
+            cambiosProgramaticos = true;
+            fechaInput.value = fechaStr;
+            estadoSelect.value = ''; // Limpiar filtro de estado
+            cambiosProgramaticos = false; // Restaurar flag
+
+            filtroActivo = 'hoy';
+            actualizarEstadoActivo(); // Actualizar el indicador visual
+        }
+
+        cargarCitas();
+    }
+
+    // Cargar citas
+    async function cargarCitas() {
+        const buscar = document.getElementById('buscar').value;
+        const estado = document.getElementById('estado').value;
+        const fecha = document.getElementById('fecha').value;
+
+        let url = API_URL;
+        const params = new URLSearchParams();
+
+        if (buscar) params.append('buscar', buscar);
+        if (estado) params.append('estado', estado);
+        if (fecha) {
+            params.append('fecha_desde', fecha);
+            params.append('fecha_hasta', fecha);
+        }
+
+        if (params.toString()) {
+            url += '?' + params.toString();
+        }
+
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                const citas = await response.json();
+                renderCitasTable(citas);
+            } else if (response.status === 401) {
+                window.location.href = '/';
+            }
+        } catch (error) {
+            console.error('Error cargando citas:', error);
+        }
+    }
+
+    function renderCitasTable(citas) {
+        const tableDiv = document.getElementById('citas-table');
+
+        if (citas.length === 0) {
+            tableDiv.innerHTML = `
+                <div class="text-center py-20">
+                    <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-3xl mb-6">
+                        <i data-lucide="calendar-x" class="w-12 h-12 text-gray-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">No se encontraron citas</h3>
+                    <p class="text-gray-600 mb-2 max-w-md mx-auto">No hay citas que coincidan con los criterios de búsqueda actuales</p>
+                    <p class="text-gray-500 text-sm mb-8">Intenta ajustar los filtros o crea una nueva cita</p>
+                    <div class="flex items-center justify-center gap-3">
+                        <button onclick="limpiarFiltros()" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-all duration-200 hover:scale-105">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            Limpiar filtros
+                        </button>
+                        <a href="/turnos/nuevo" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-blue-600 rounded-xl transition-all duration-200 hover:scale-105 shadow-md">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            Nueva Cita
+                        </a>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+            return;
+        }
+
+        let html = `
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Fecha y Hora</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Paciente</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Profesional</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Motivo</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Duración</th>
+                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Estado</th>
+                        <th class="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-100">
+        `;
+
+        citas.forEach(cita => {
+            const fecha = new Date(cita.fecha_hora);
+            const fechaStr = fecha.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const horaStr = fecha.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            const estadoBadge = getEstadoBadge(cita.estado);
+
+            html += `
+                <tr class="hover:bg-blue-50 transition-colors duration-150 group">
+                    <td class="px-6 py-5 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="h-12 w-12 flex-shrink-0 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                <i data-lucide="calendar" class="w-5 h-5 text-blue-600"></i>
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-semibold text-gray-900">${fechaStr}</div>
+                                <div class="text-sm text-gray-600 font-medium">${horaStr}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <div class="h-8 w-8 bg-gradient-to-br from-purple-100 to-purple-200 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="user" class="w-4 h-4 text-purple-600"></i>
+                            </div>
+                            <div class="text-sm font-semibold text-gray-900">${cita.paciente_nombre || 'N/A'}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${cita.profesional_nombre || 'N/A'}</div>
+                        <div class="text-xs text-gray-500 font-medium mt-0.5">${cita.profesional_especialidad || ''}</div>
+                    </td>
+                    <td class="px-6 py-5">
+                        <div class="text-sm text-gray-700 line-clamp-2">${cita.motivo || 'Sin especificar'}</div>
+                    </td>
+                    <td class="px-6 py-5 whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 rounded-lg">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-gray-600"></i>
+                            <span class="text-sm font-semibold text-gray-700">${cita.duracion_minutos} min</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 whitespace-nowrap">
+                        ${estadoBadge}
+                    </td>
+                    <td class="px-6 py-5 whitespace-nowrap text-right text-sm font-medium">
+                        <div class="flex justify-end gap-2">
+                            <a href="/turnos/${cita.id}" class="p-2.5 text-blue-600 hover:bg-blue-100 rounded-xl transition-all duration-200 hover:scale-110" title="Ver detalles">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </a>
+                            ${cita.estado === 'pendiente' || cita.estado === 'confirmada' ? `
+                                <a href="/turnos/${cita.id}/editar" class="p-2.5 text-orange-600 hover:bg-orange-100 rounded-xl transition-all duration-200 hover:scale-110" title="Editar cita">
+                                    <i data-lucide="edit" class="w-4 h-4"></i>
+                                </a>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        html += `
+                </tbody>
+            </table>
+            <div class="px-6 py-4 bg-gradient-to-r from-gray-50 to-gray-100 border-t-2 border-gray-200">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm font-semibold text-gray-700">
+                        <span class="text-gray-500">Total:</span>
+                        <span class="text-primary text-base ml-1">${citas.length}</span>
+                        <span class="text-gray-500">cita(s) encontrada(s)</span>
+                    </p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <i data-lucide="filter" class="w-4 h-4"></i>
+                        <span>Filtros aplicados</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        tableDiv.innerHTML = html;
+        lucide.createIcons();
+    }
+
+    function getEstadoBadge(estado) {
+        const badges = {
+            'pendiente': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-yellow-100 text-yellow-800 rounded-full ring-1 ring-yellow-200"><span class="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>Pendiente</span>',
+            'confirmada': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-100 text-blue-800 rounded-full ring-1 ring-blue-200"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>Confirmada</span>',
+            'en_curso': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-cyan-100 text-cyan-800 rounded-full ring-1 ring-cyan-200"><span class="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse"></span>En curso</span>',
+            'completada': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-green-600 text-white rounded-full shadow-sm"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Completada</span>',
+            'cancelada': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-red-100 text-red-800 rounded-full ring-1 ring-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Cancelada</span>',
+            'no_asistio': '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-gray-100 text-gray-800 rounded-full ring-1 ring-gray-200"><span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>No asistió</span>'
+        };
+        return badges[estado] || '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-gray-100 text-gray-800 rounded-full ring-1 ring-gray-200">Desconocido</span>';
+    }
+
+    // Función para limpiar filtros
+    function limpiarFiltros() {
+        document.getElementById('buscar').value = '';
+        document.getElementById('estado').value = '';
+        document.getElementById('fecha').value = '';
+        filtroActivo = '';
+        actualizarEstadoActivo(); // Actualizar el indicador visual
+        cargarCitas();
+    }
+
+    // Event listeners
+    document.getElementById('buscar').addEventListener('input', debounce(cargarCitas, 500));
+    document.getElementById('estado').addEventListener('change', () => {
+        // Solo resetear filtro si el cambio NO es programático (viene del usuario)
+        if (!cambiosProgramaticos) {
+            filtroActivo = '';
+            actualizarEstadoActivo();
+        }
+        cargarCitas();
+    });
+    document.getElementById('fecha').addEventListener('change', () => {
+        // Solo resetear filtro si el cambio NO es programático (viene del usuario)
+        if (!cambiosProgramaticos) {
+            filtroActivo = '';
+            actualizarEstadoActivo();
+        }
+        cargarCitas();
+    });
+
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // NUEVO: Leer parámetros de URL al cargar la página
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const fechaParam = urlParams.get('fecha');
+        const estadoParam = urlParams.get('estado');
+
+        if (fechaParam) {
+            const fechaInput = document.getElementById('fecha');
+            fechaInput.value = fechaParam;
+            filtroActivo = 'hoy'; // Marcar como filtro activo
+        }
+
+        if (estadoParam) {
+            const estadoSelect = document.getElementById('estado');
+            estadoSelect.value = estadoParam;
+            filtroActivo = estadoParam; // Marcar como filtro activo
+        }
+
+        // Cargar datos con filtros aplicados
+        cargarEstadisticas();
+        cargarCitas();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema de Historias Clínicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo y título -->
+                <div class="flex items-center gap-3">
+                    <div class="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
+                        <i data-lucide="stethoscope" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Historias Clínicas</h1>
+                        <p class="text-xs text-gray-500">Sistema Odontológico</p>
+                    </div>
+                </div>
+
+                <!-- Acciones del usuario -->
+                <div class="flex items-center gap-4">
+                    <!-- Notificaciones -->
+                    <button class="p-2 hover:bg-gray-100 rounded-xl relative">
+                        <i data-lucide="bell" class="w-5 h-5 text-gray-600"></i>
+                        <span class="absolute top-1 right-1 h-2 w-2 bg-danger rounded-full"></span>
+                    </button>
+
+                    <!-- Perfil -->
+                    <div x-data="{ open: false }" class="relative">
+                        <button
+                            @click="open = !open"
+                            class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-xl"
+                        >
+                            <div class="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">AD</span>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Admin</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div
+                            x-show="open"
+                            @click.away="open = false"
+                            x-transition
+                            class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2"
+                        >
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                <i data-lucide="user" class="w-4 h-4 inline mr-2"></i> Mi perfil
+                            </a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                <i data-lucide="settings" class="w-4 h-4 inline mr-2"></i> Configuración
+                            </a>
+                            <hr class="my-2">
+                            <a href="/" class="block px-4 py-2 text-sm text-danger hover:bg-red-50">
+                                <i data-lucide="log-out" class="w-4 h-4 inline mr-2"></i> Cerrar sesión
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Título -->
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
+            <p class="text-gray-600 mt-1">Bienvenido al sistema de historias clínicas</p>
+        </div>
+
+        <!-- Cards de estadísticas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Card: Pacientes -->
+            <div class="card hover:shadow-lg cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Pacientes</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">0</p>
+                        <p class="text-xs text-success mt-2">
+                            <i data-lucide="trending-up" class="w-3 h-3 inline"></i> 0% este mes
+                        </p>
+                    </div>
+                    <div class="h-12 w-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                        <i data-lucide="users" class="w-6 h-6 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Citas Hoy -->
+            <div class="card hover:shadow-lg cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Citas Hoy</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">0</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            0 pendientes
+                        </p>
+                    </div>
+                    <div class="h-12 w-12 bg-purple-100 rounded-xl flex items-center justify-center">
+                        <i data-lucide="calendar" class="w-6 h-6 text-secondary"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Tratamientos -->
+            <div class="card hover:shadow-lg cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Tratamientos</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">0</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            0 activos
+                        </p>
+                    </div>
+                    <div class="h-12 w-12 bg-green-100 rounded-xl flex items-center justify-center">
+                        <i data-lucide="activity" class="w-6 h-6 text-success"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Ingresos -->
+            <div class="card hover:shadow-lg cursor-pointer">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Ingresos</p>
+                        <p class="text-3xl font-bold text-gray-900 mt-1">$0</p>
+                        <p class="text-xs text-success mt-2">
+                            <i data-lucide="trending-up" class="w-3 h-3 inline"></i> Este mes
+                        </p>
+                    </div>
+                    <div class="h-12 w-12 bg-orange-100 rounded-xl flex items-center justify-center">
+                        <i data-lucide="dollar-sign" class="w-6 h-6 text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Acciones rápidas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Acciones -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Acciones Rápidas</h3>
+                <div class="space-y-3">
+                    <a href="/pacientes" class="flex items-center justify-between p-4 bg-light rounded-xl hover:bg-gray-100 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
+                                <i data-lucide="user-plus" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Nuevo Paciente</p>
+                                <p class="text-sm text-gray-500">Registrar paciente nuevo</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </a>
+
+                    <a href="/turnos" class="flex items-center justify-between p-4 bg-light rounded-xl hover:bg-gray-100 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 bg-secondary rounded-xl flex items-center justify-center">
+                                <i data-lucide="calendar-plus" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Agendar Cita</p>
+                                <p class="text-sm text-gray-500">Programar nuevo turno</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </a>
+
+                    <a href="/historias" class="flex items-center justify-between p-4 bg-light rounded-xl hover:bg-gray-100 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 bg-success rounded-xl flex items-center justify-center">
+                                <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Historia Clínica</p>
+                                <p class="text-sm text-gray-500">Ver historias clínicas</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </a>
+
+                    <a href="/usuarios" class="flex items-center justify-between p-4 bg-light rounded-xl hover:bg-gray-100 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 bg-warning rounded-xl flex items-center justify-center">
+                                <i data-lucide="shield" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Gestión de Usuarios</p>
+                                <p class="text-sm text-gray-500">Administrar usuarios del sistema</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </a>
+
+                    <a href="/profesionales" class="flex items-center justify-between p-4 bg-light rounded-xl hover:bg-gray-100 cursor-pointer">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 bg-info rounded-xl flex items-center justify-center">
+                                <i data-lucide="users" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900">Profesionales</p>
+                                <p class="text-sm text-gray-500">Gestionar odontólogos</p>
+                            </div>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-gray-400"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Próximas citas -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Próximas Citas</h3>
+                <div class="text-center py-8">
+                    <i data-lucide="calendar-x" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                    <p class="text-gray-500">No hay citas programadas</p>
+                    <button class="btn btn-primary mt-4">
+                        <i data-lucide="plus" class="w-4 h-4 inline mr-2"></i>
+                        Agendar cita
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticación
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+</script>
+{% endblock %}

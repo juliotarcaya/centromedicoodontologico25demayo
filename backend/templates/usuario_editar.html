@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Usuario - Sistema de Historias Clínicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a href="/usuarios" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Editar Usuario</h1>
+                        <p class="text-xs text-gray-500" id="usuario-nombre">Cargando...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Mensaje de error/éxito -->
+        <div id="message" class="hidden mb-6"></div>
+
+        <!-- Contenedor del formulario -->
+        <div id="form-container">
+            <div class="card text-center py-12">
+                <svg class="animate-spin h-8 w-8 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="text-gray-500 mt-4">Cargando datos del usuario...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticación
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    const usuarioId = {{ usuario_id }};
+    let rolesDisponibles = [];
+    let usuarioActual = null;
+
+    // Cargar datos del usuario y roles
+    async function loadData() {
+        try {
+            const token = localStorage.getItem('token');
+
+            // Cargar usuario
+            const usuarioResponse = await fetch(`/api/usuarios/${usuarioId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!usuarioResponse.ok) {
+                if (usuarioResponse.status === 401) {
+                    window.location.href = '/';
+                    return;
+                }
+                throw new Error('Error al cargar usuario');
+            }
+
+            usuarioActual = await usuarioResponse.json();
+            document.getElementById('usuario-nombre').textContent = `${usuarioActual.nombre} ${usuarioActual.apellido}`;
+
+            // Cargar roles
+            const rolesResponse = await fetch('/api/roles', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (rolesResponse.ok) {
+                rolesDisponibles = await rolesResponse.json();
+            }
+
+            renderForm();
+        } catch (error) {
+            console.error('Error:', error);
+            showError('Error al cargar los datos del usuario');
+        }
+    }
+
+    function renderForm() {
+        const u = usuarioActual;
+        const userRoleIds = u.roles ? u.roles.map(r => r.id) : [];
+
+        let rolesHtml = '';
+        if (rolesDisponibles.length > 0) {
+            rolesHtml = '<div class="space-y-3">';
+            rolesDisponibles.forEach(rol => {
+                const isChecked = userRoleIds.includes(rol.id) ? 'checked' : '';
+                rolesHtml += `
+                    <div class="flex items-start p-3 border border-gray-200 rounded-lg hover:bg-gray-50">
+                        <input
+                            type="checkbox"
+                            name="rol_ids"
+                            value="${rol.id}"
+                            id="rol_${rol.id}"
+                            ${isChecked}
+                            class="mt-1 h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary"
+                        >
+                        <label for="rol_${rol.id}" class="ml-3 flex-1 cursor-pointer">
+                            <div class="font-medium text-gray-900">${rol.nombre}</div>
+                            ${rol.descripcion ? `<div class="text-sm text-gray-500 mt-1">${rol.descripcion}</div>` : ''}
+                        </label>
+                    </div>
+                `;
+            });
+            rolesHtml += '</div>';
+        } else {
+            rolesHtml = `
+                <div class="text-center py-8">
+                    <i data-lucide="alert-circle" class="w-12 h-12 text-gray-300 mx-auto mb-2"></i>
+                    <p class="text-gray-500 text-sm">No hay roles disponibles</p>
+                </div>
+            `;
+        }
+
+        const estadoBadge = u.activo
+            ? '<span class="px-3 py-1 text-sm font-medium bg-green-100 text-green-800 rounded-full">Activo</span>'
+            : '<span class="px-3 py-1 text-sm font-medium bg-red-100 text-red-800 rounded-full">Inactivo</span>';
+
+        document.getElementById('form-container').innerHTML = `
+            <form id="form-usuario" class="space-y-6" x-data="{ loading: false }" @submit.prevent="submitForm">
+                <!-- Estado del usuario -->
+                <div class="card">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900">Estado del Usuario</h3>
+                            <p class="text-sm text-gray-500 mt-1">Usuario creado el ${new Date(u.creado_en).toLocaleDateString('es-AR')}</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            ${estadoBadge}
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    name="activo"
+                                    ${u.activo ? 'checked' : ''}
+                                    class="h-5 w-5 text-primary border-gray-300 rounded focus:ring-primary"
+                                >
+                                <span class="text-sm font-medium text-gray-700">Usuario activo</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Datos del Usuario -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                        <i data-lucide="user" class="w-5 h-5 text-primary"></i>
+                        Datos del Usuario
+                    </h3>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Email (solo lectura) -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Email
+                            </label>
+                            <input
+                                type="email"
+                                value="${u.email}"
+                                class="input bg-gray-50"
+                                disabled
+                            >
+                            <p class="text-xs text-gray-500 mt-1">El email no puede ser modificado</p>
+                        </div>
+
+                        <!-- Nombre -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Nombre <span class="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                name="nombre"
+                                required
+                                class="input"
+                                value="${u.nombre}"
+                            >
+                        </div>
+
+                        <!-- Apellido -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Apellido <span class="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                name="apellido"
+                                required
+                                class="input"
+                                value="${u.apellido}"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Roles -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-primary"></i>
+                        Roles y Permisos
+                    </h3>
+                    ${rolesHtml}
+                </div>
+
+                <!-- Información adicional -->
+                <div class="card">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5 text-primary"></i>
+                        Información Adicional
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-600">Último acceso</p>
+                            <p class="text-sm font-medium text-gray-900">
+                                ${u.ultimo_acceso ? new Date(u.ultimo_acceso).toLocaleString('es-AR') : 'Nunca'}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-600">Intentos de login</p>
+                            <p class="text-sm font-medium text-gray-900">${u.intentos_login || 0}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="flex justify-end gap-4">
+                    <a href="/usuarios" class="btn btn-secondary">
+                        <i data-lucide="x" class="w-4 h-4 inline mr-2"></i>
+                        Cancelar
+                    </a>
+                    <button
+                        type="submit"
+                        class="btn btn-primary"
+                        :class="{ 'opacity-50 cursor-not-allowed': loading }"
+                        :disabled="loading"
+                    >
+                        <span x-show="!loading">
+                            <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+                            Actualizar Usuario
+                        </span>
+                        <span x-show="loading" class="flex items-center gap-2">
+                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Actualizando...
+                        </span>
+                    </button>
+                </div>
+            </form>
+        `;
+
+        lucide.createIcons();
+    }
+
+    async function submitForm() {
+        const form = document.getElementById('form-usuario');
+        const formData = new FormData(form);
+
+        // Obtener rol_ids seleccionados
+        const rolIds = [];
+        formData.getAll('rol_ids').forEach(id => rolIds.push(parseInt(id)));
+
+        const data = {
+            nombre: formData.get('nombre'),
+            apellido: formData.get('apellido'),
+            activo: formData.get('activo') === 'on',
+            rol_ids: rolIds
+        };
+
+        try {
+            const response = await fetch(`/api/usuarios/${usuarioId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                },
+                body: JSON.stringify(data)
+            });
+
+            const messageDiv = document.getElementById('message');
+
+            if (response.ok) {
+                const result = await response.json();
+                messageDiv.className = 'p-4 bg-green-50 border border-green-200 rounded-xl text-green-700';
+                messageDiv.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="check-circle" class="h-5 w-5"></i>
+                        <span>Usuario actualizado exitosamente!</span>
+                    </div>
+                `;
+                messageDiv.classList.remove('hidden');
+                lucide.createIcons();
+
+                // Redirigir después de 1.5 segundos
+                setTimeout(() => {
+                    window.location.href = '/usuarios';
+                }, 1500);
+            } else {
+                const error = await response.json();
+                messageDiv.className = 'p-4 bg-red-50 border border-red-200 rounded-xl text-red-700';
+                messageDiv.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="h-5 w-5"></i>
+                        <span>Error: ${error.detail || 'No se pudo actualizar el usuario'}</span>
+                    </div>
+                `;
+                messageDiv.classList.remove('hidden');
+                lucide.createIcons();
+
+                // Scroll al mensaje
+                messageDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('Error de conexión. Por favor, intenta de nuevo.');
+        }
+    }
+
+    function showError(text) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.className = 'p-4 bg-red-50 border border-red-200 rounded-xl text-red-700';
+        messageDiv.innerHTML = `
+            <div class="flex items-center gap-2">
+                <i data-lucide="alert-circle" class="h-5 w-5"></i>
+                <span>${text}</span>
+            </div>
+        `;
+        messageDiv.classList.remove('hidden');
+        lucide.createIcons();
+    }
+
+    // Cargar datos al inicio
+    loadData();
+</script>
+{% endblock %}

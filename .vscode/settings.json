@@ -1,0 +1,4 @@
+{
+    "dbMcp.provider": "mysql",
+    "dbMcp.connectionString": "mysql://jctodontol:pericO2610@historiaclinica.c94a8ui2g9iq.us-east-2.rds.amazonaws.com:3306/odontologia_hc"
+}

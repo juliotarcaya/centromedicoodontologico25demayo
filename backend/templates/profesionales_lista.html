@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Profesionales - Sistema de Historias Clinicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo y titulo -->
+                <div class="flex items-center gap-3">
+                    <a href="/dashboard" class="h-10 w-10 bg-primary rounded-xl flex items-center justify-center hover:bg-blue-600">
+                        <i data-lucide="stethoscope" class="w-6 h-6 text-white"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Profesionales</h1>
+                        <p class="text-xs text-gray-500">Gestion de profesionales</p>
+                    </div>
+                </div>
+
+                <!-- Acciones del usuario -->
+                <div class="flex items-center gap-4">
+                    <a href="/dashboard" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="home" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <button class="p-2 hover:bg-gray-100 rounded-xl relative">
+                        <i data-lucide="bell" class="w-5 h-5 text-gray-600"></i>
+                    </button>
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" class="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-xl">
+                            <div class="h-8 w-8 bg-primary rounded-full flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">AD</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header con busqueda y boton nuevo -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-900">Listado de Profesionales</h2>
+                <p class="text-gray-600 mt-1">Gestiona la informacion de los profesionales</p>
+            </div>
+            <a href="/profesionales/nuevo" class="btn btn-primary shadow-lg hover:shadow-xl">
+                <i data-lucide="user-plus" class="w-5 h-5 inline mr-2"></i>
+                Nuevo Profesional
+            </a>
+        </div>
+
+        <!-- Busqueda y filtros -->
+        <div class="card mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Busqueda -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Buscar profesional
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-lucide="search" class="h-5 w-5 text-gray-400"></i>
+                        </div>
+                        <input
+                            type="text"
+                            id="buscar"
+                            name="buscar"
+                            class="input pl-10"
+                            placeholder="Buscar por matricula o especialidad..."
+                        >
+                    </div>
+                </div>
+
+                <!-- Filtro por habilitado -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Estado
+                    </label>
+                    <select name="habilitado" id="filtro-habilitado" class="input">
+                        <option value="">Todos</option>
+                        <option value="true" selected>Habilitados</option>
+                        <option value="false">Deshabilitados</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de profesionales -->
+        <div class="card">
+            <div class="overflow-x-auto">
+                <div id="profesionales-table">
+                    <!-- Loading spinner -->
+                    <div class="text-center py-12">
+                        <svg class="animate-spin h-8 w-8 text-primary mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="text-gray-500 mt-4">Cargando profesionales...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticacion
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    // Cargar profesionales al inicio
+    loadProfesionales();
+
+    // Event listeners para busqueda y filtros
+    document.getElementById('buscar').addEventListener('input', debounce(loadProfesionales, 300));
+    document.getElementById('filtro-habilitado').addEventListener('change', loadProfesionales);
+
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    async function loadProfesionales() {
+        const buscar = document.getElementById('buscar').value;
+        const habilitado = document.getElementById('filtro-habilitado').value;
+
+        let url = '/api/profesionales';
+        const params = [];
+        if (buscar) params.push(`buscar=${encodeURIComponent(buscar)}`);
+        if (habilitado) params.push(`habilitado=${habilitado}`);
+        if (params.length > 0) url += '?' + params.join('&');
+
+        try {
+            const response = await fetch(url, {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+
+            if (response.status === 401) {
+                window.location.href = '/';
+                return;
+            }
+
+            if (response.ok) {
+                const profesionales = await response.json();
+                renderProfesionalesTable(profesionales);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+
+    function renderProfesionalesTable(profesionales) {
+        const tableDiv = document.getElementById('profesionales-table');
+
+        if (profesionales.length === 0) {
+            tableDiv.innerHTML = `
+                <div class="text-center py-12">
+                    <i data-lucide="users" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">No hay profesionales</h3>
+                    <p class="text-gray-500 mb-6">Comienza agregando tu primer profesional</p>
+                    <a href="/profesionales/nuevo" class="btn btn-primary">
+                        <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i>
+                        Nuevo Profesional
+                    </a>
+                </div>
+            `;
+        } else {
+            let html = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Profesional</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matricula</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Especialidad</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+            `;
+
+            profesionales.forEach(prof => {
+                const estado = prof.habilitado
+                    ? '<span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">Habilitado</span>'
+                    : '<span class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">Deshabilitado</span>';
+
+                const iniciales = prof.nombre_completo
+                    ? prof.nombre_completo.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()
+                    : 'PR';
+
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="h-10 w-10 flex-shrink-0">
+                                    <div class="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
+                                        <span class="text-white font-medium">${iniciales}</span>
+                                    </div>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">${prof.nombre_completo || 'Sin usuario asignado'}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${prof.matricula}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${prof.especialidad || 'No especificada'}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            ${estado}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div class="flex justify-end gap-2">
+                                <a href="/profesionales/${prof.id}" class="p-2 text-primary hover:bg-blue-50 rounded-lg" title="Ver">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </a>
+                                <a href="/profesionales/${prof.id}/editar" class="p-2 text-warning hover:bg-orange-50 rounded-lg" title="Editar">
+                                    <i data-lucide="edit" class="w-4 h-4"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <p class="text-sm text-gray-500">Total: <span class="font-medium">${profesionales.length}</span> profesional(es)</p>
+                </div>
+            `;
+
+            tableDiv.innerHTML = html;
+        }
+
+        lucide.createIcons();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo Profesional - Sistema de Historias Clinicas{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-light">
+    <!-- Header/Navbar -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <a href="/profesionales" class="p-2 hover:bg-gray-100 rounded-xl">
+                        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-600"></i>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">Nuevo Profesional</h1>
+                        <p class="text-xs text-gray-500">Registrar nuevo profesional</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido principal -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Mensaje de error/exito -->
+        <div id="message" class="hidden mb-6"></div>
+
+        <!-- Formulario -->
+        <form
+            id="form-profesional"
+            class="space-y-6"
+            x-data="{ loading: false }"
+            @submit.prevent="submitForm"
+        >
+            <!-- Datos del Profesional -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="user" class="w-5 h-5 text-primary"></i>
+                    Datos del Profesional
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Matricula -->
+                    <div>
+                        <label for="matricula" class="block text-sm font-medium text-gray-700 mb-2">
+                            Matricula <span class="text-danger" aria-label="requerido">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="matricula"
+                            name="matricula"
+                            required
+                            aria-required="true"
+                            class="input"
+                            placeholder="MP-12345"
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <!-- Especialidad -->
+                    <div>
+                        <label for="especialidad" class="block text-sm font-medium text-gray-700 mb-2">
+                            Especialidad
+                        </label>
+                        <select
+                            id="especialidad"
+                            name="especialidad"
+                            class="input"
+                        >
+                            <option value="">Seleccionar especialidad...</option>
+                        </select>
+                    </div>
+
+                    <!-- Usuario vinculado -->
+                    <div>
+                        <label for="usuario_id" class="block text-sm font-medium text-gray-700 mb-2">
+                            Usuario Vinculado
+                        </label>
+                        <select id="usuario_id" name="usuario_id" class="input">
+                            <option value="">Sin vincular</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Opcional: vincular con un usuario del sistema</p>
+                    </div>
+
+                    <!-- Habilitado -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Estado
+                        </label>
+                        <div class="flex items-center gap-3 mt-2">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="habilitado" value="true" checked class="rounded border-gray-300 text-primary focus:ring-primary">
+                                <span class="ml-2 text-sm text-gray-700">Habilitado para atender pacientes</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Horarios -->
+            <div class="card">
+                <h3 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                    <i data-lucide="clock" class="w-5 h-5 text-primary"></i>
+                    Horarios de Atencion
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-4" id="horarios-container">
+                        <!-- Lunes -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Lunes</label>
+                            <input type="time" name="horario_lunes_inicio" class="input w-32" placeholder="Inicio">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_lunes_fin" class="input w-32" placeholder="Fin">
+                        </div>
+                        <!-- Martes -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Martes</label>
+                            <input type="time" name="horario_martes_inicio" class="input w-32">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_martes_fin" class="input w-32">
+                        </div>
+                        <!-- Miercoles -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Miercoles</label>
+                            <input type="time" name="horario_miercoles_inicio" class="input w-32">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_miercoles_fin" class="input w-32">
+                        </div>
+                        <!-- Jueves -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Jueves</label>
+                            <input type="time" name="horario_jueves_inicio" class="input w-32">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_jueves_fin" class="input w-32">
+                        </div>
+                        <!-- Viernes -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Viernes</label>
+                            <input type="time" name="horario_viernes_inicio" class="input w-32">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_viernes_fin" class="input w-32">
+                        </div>
+                        <!-- Sabado -->
+                        <div class="flex items-center gap-4">
+                            <label class="w-24 text-sm font-medium text-gray-700">Sabado</label>
+                            <input type="time" name="horario_sabado_inicio" class="input w-32">
+                            <span class="text-gray-500">a</span>
+                            <input type="time" name="horario_sabado_fin" class="input w-32">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="flex justify-end gap-4">
+                <a href="/profesionales" class="btn btn-secondary">
+                    <i data-lucide="x" class="w-4 h-4 inline mr-2"></i>
+                    Cancelar
+                </a>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    :class="{ 'opacity-50 cursor-not-allowed': loading }"
+                    :disabled="loading"
+                >
+                    <span x-show="!loading">
+                        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+                        Guardar Profesional
+                    </span>
+                    <span x-show="loading" class="flex items-center gap-2">
+                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Guardando...
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Verificar autenticacion
+    if (!localStorage.getItem('token')) {
+        window.location.href = '/';
+    }
+
+    // Cargar usuarios y especialidades disponibles
+    loadUsuarios();
+    loadEspecialidades();
+
+    async function loadUsuarios() {
+        try {
+            const response = await fetch('/api/usuarios', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            if (response.ok) {
+                const usuarios = await response.json();
+                const select = document.getElementById('usuario_id');
+                usuarios.forEach(u => {
+                    const option = document.createElement('option');
+                    option.value = u.id;
+                    option.textContent = `${u.nombre} ${u.apellido} (${u.email})`;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error cargando usuarios:', error);
+        }
+    }
+
+    async function loadEspecialidades() {
+        try {
+            const response = await fetch('/api/especialidades', {
+                headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+            });
+            if (response.ok) {
+                const especialidades = await response.json();
+                // Ordenar alfabeticamente
+                especialidades.sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+                const select = document.getElementById('especialidad');
+                especialidades.forEach(esp => {
+                    const option = document.createElement('option');
+                    option.value = esp.nombre;
+                    option.textContent = esp.nombre;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Error cargando especialidades:', error);
+        }
+    }
+
+    async function submitForm(event) {
+        const form = document.getElementById('form-profesional');
+        const formData = new FormData(form);
+
+        // Construir objeto de datos
+        const data = {
+            matricula: formData.get('matricula'),
+            especialidad: formData.get('especialidad') || null,
+            habilitado: formData.get('habilitado') === 'true',
+            usuario_id: formData.get('usuario_id') ? parseInt(formData.get('usuario_id')) : null
+        };
+
+        // Construir horarios
+        const dias = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+        const horario = {};
+        dias.forEach(dia => {
+            const inicio = formData.get(`horario_${dia}_inicio`);
+            const fin = formData.get(`horario_${dia}_fin`);
+            if (inicio && fin) {
+                horario[dia] = { inicio, fin };
+            }
+        });
+        if (Object.keys(horario).length > 0) {
+            data.horario = horario;
+        }
+
+        try {
+            const response = await fetch('/api/profesionales', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + localStorage.getItem('token')
+                },
+                body: JSON.stringify(data)
+            });
+
+            const messageDiv = document.getElementById('message');
+
+            if (response.ok) {
+                messageDiv.className = 'p-4 bg-green-50 border border-green-200 rounded-xl text-green-700';
+                messageDiv.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="check-circle" class="h-5 w-5"></i>
+                        <span>Profesional creado exitosamente!</span>
+                    </div>
+                `;
+                messageDiv.classList.remove('hidden');
+                lucide.createIcons();
+
+                setTimeout(() => {
+                    window.location.href = '/profesionales';
+                }, 1500);
+            } else {
+                const error = await response.json();
+                messageDiv.className = 'p-4 bg-red-50 border border-red-200 rounded-xl text-red-700';
+                messageDiv.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="h-5 w-5"></i>
+                        <span>Error: ${error.detail || 'No se pudo crear el profesional'}</span>
+                    </div>
+                `;
+                messageDiv.classList.remove('hidden');
+                lucide.createIcons();
+                messageDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = 'p-4 bg-red-50 border border-red-200 rounded-xl text-red-700';
+            messageDiv.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="h-5 w-5"></i>
+                    <span>Error de conexion. Por favor, intenta de nuevo.</span>
+                </div>
+            `;
+            messageDiv.classList.remove('hidden');
+            lucide.createIcons();
+        }
+    }
+</script>
+{% endblock %}
